@@ -1,6 +1,6 @@
 /* Thessaloniki Trip service worker: precache the whole app, then serve cache-first
    and refresh in the background (stale-while-revalidate). Same-origin GETs only. */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `thessaloniki-trip-${VERSION}`;
 const ASSETS = [
   './',
@@ -8,6 +8,9 @@ const ASSETS = [
   'style.css',
   'app.js',
   'manifest.json',
+  'fonts/fraunces-latin.woff2',
+  'fonts/atkinson-hyperlegible-400-latin.woff2',
+  'fonts/atkinson-hyperlegible-700-latin.woff2',
   'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',

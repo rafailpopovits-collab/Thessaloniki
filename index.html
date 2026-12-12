@@ -4,19 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Thessaloniki Trip</title>
-  <meta name="description" content="Offline-first companion for the Thessaloniki school trip: countdown, checklists, cash, gifts and camera tips.">
-  <meta name="theme-color" content="#0a1030">
+  <meta name="description" content="Countdown, checklists, cash, gifts and camera tips for the Thessaloniki school trip. Works offline.">
+  <meta name="theme-color" content="#14213d">
   <meta name="color-scheme" content="dark">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; object-src 'none'">
+  <meta name="format-detection" content="telephone=no">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="apple-touch-startup-image" href="icons/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Thessaloniki">
+  <link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/atkinson-hyperlegible-400-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -24,31 +28,51 @@
 
   <header class="topbar">
     <a class="brand" href="#home" aria-label="Thessaloniki Trip, home">
-      <span class="brand-mark" aria-hidden="true">Θ</span>
-      <span class="brand-name">Thessaloniki <em>Trip</em></span>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 20.25V10H5.5V6.5h2v2H10V4h4v4.5h2.5v-2h2V10H17v10.25"/><path d="M12 13.5v2M4 20.25h16"/></svg>
+      <span>Thessaloniki</span>
     </a>
-    <a class="meet-chip" id="meetChip" href="#home" hidden></a>
-    <a class="icon-btn" id="settingsBtn" href="#settings" aria-label="Settings">
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.4 2.8a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1L11 21h4l.4-2.8a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+    <a class="top-btn" id="meetBtn" href="#meet">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.25"/><path d="M12 7.5V12l3 2"/></svg>
+      <span id="meetBtnText">Meet-up</span>
+    </a>
+    <a class="top-btn icon-only" id="settingsBtn" href="#settings" aria-label="Settings">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h9.25M17.75 7H20M4 12h2.25M10.75 12H20M4 17h11.25M19.75 17H20"/><circle cx="15.5" cy="7" r="2.25"/><circle cx="8.5" cy="12" r="2.25"/><circle cx="17.5" cy="17" r="2.25"/></svg>
     </a>
   </header>
 
   <main id="main" tabindex="-1">
-    <section class="view" id="view-home" data-view="home" aria-label="Home"></section>
-    <section class="view" id="view-checklist" data-view="checklist" aria-label="Checklist" hidden></section>
-    <section class="view" id="view-cash" data-view="cash" aria-label="Cash" hidden></section>
-    <section class="view" id="view-gifts" data-view="gifts" aria-label="Gifts" hidden></section>
-    <section class="view" id="view-camera" data-view="camera" aria-label="Camera" hidden></section>
-    <section class="view" id="view-settings" data-view="settings" aria-label="Settings" hidden></section>
-    <noscript><p class="card">This app needs JavaScript turned on.</p></noscript>
+    <div class="preview-bar" id="previewBar" hidden></div>
+    <div class="view" id="view-home"></div>
+    <div class="view" id="view-checklist" hidden></div>
+    <div class="view" id="view-cash" hidden></div>
+    <div class="view" id="view-gifts" hidden></div>
+    <div class="view" id="view-camera" hidden></div>
+    <div class="view" id="view-meet" hidden></div>
+    <div class="view" id="view-settings" hidden></div>
+    <noscript><p>This app needs JavaScript turned on.</p></noscript>
   </main>
 
   <nav class="tabbar" aria-label="Main">
-    <a href="#home" data-tab="home"><span class="ti" aria-hidden="true">🏠</span><span class="tl">Home</span></a>
-    <a href="#checklist" data-tab="checklist"><span class="ti" aria-hidden="true">✅</span><span class="tl">Checklist</span></a>
-    <a href="#cash" data-tab="cash"><span class="ti" aria-hidden="true">💶</span><span class="tl">Cash</span></a>
-    <a href="#gifts" data-tab="gifts"><span class="ti" aria-hidden="true">🎁</span><span class="tl">Gifts</span></a>
-    <a href="#camera" data-tab="camera"><span class="ti" aria-hidden="true">📷</span><span class="tl">Camera</span></a>
+    <a href="#home" data-tab="home">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 3.75l8.5 6.75"/><path d="M5.75 9v11.25h12.5V9"/><path d="M10 20.25v-6h4v6"/></svg>
+      <span>Home</span>
+    </a>
+    <a href="#checklist" data-tab="checklist">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6.25l1.5 1.5L8.25 5M4 12.25l1.5 1.5L8.25 11"/><rect x="4.25" y="16.5" width="3.5" height="3.5" rx=".75"/><path d="M11.5 6.5h8.5M11.5 12.5h8.5M11.5 18.25h8.5"/></svg>
+      <span>Checklist</span>
+    </a>
+    <a href="#cash" data-tab="cash">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2.75" y="6.25" width="18.5" height="11.5" rx="1.5"/><circle cx="12" cy="12" r="2.75"/><path d="M6 9.5v5M18 9.5v5"/></svg>
+      <span>Cash</span>
+    </a>
+    <a href="#gifts" data-tab="gifts">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.75 11v9.25h14.5V11"/><path d="M3.5 7.75h17V11h-17zM12 7.75v12.5"/><path d="M12 7.75C10.5 4.5 7.25 4 7.25 6.1c0 1.25 2.25 1.65 4.75 1.65zM12 7.75c1.5-3.25 4.75-3.75 4.75-1.65 0 1.25-2.25 1.65-4.75 1.65z"/></svg>
+      <span>Gifts</span>
+    </a>
+    <a href="#camera" data-tab="camera">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.25 8.5a1.5 1.5 0 0 1 1.5-1.5h2.5l1.5-2.25h6.5l1.5 2.25h2.5a1.5 1.5 0 0 1 1.5 1.5v9.75a1.5 1.5 0 0 1-1.5 1.5H4.75a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      <span>Camera</span>
+    </a>
   </nav>
 
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -57,8 +81,8 @@
     <form method="dialog">
       <h2 id="dlgTitle"></h2>
       <p id="dlgBody"></p>
-      <div class="row end">
-        <button class="btn ghost" value="cancel" type="submit">Cancel</button>
+      <div class="btn-row">
+        <button class="btn quiet" value="cancel" type="submit">Cancel</button>
         <button class="btn" id="dlgOk" value="ok" type="submit">OK</button>
       </div>
     </form>

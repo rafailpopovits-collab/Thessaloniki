@@ -1,9 +1,10 @@
-/* Thessaloniki Trip — offline-first PWA. Vanilla JS, no dependencies, no network calls. */
+/* Thessaloniki Trip: offline-first PWA. Vanilla JS, no dependencies, no network calls. */
 (() => {
   'use strict';
 
   const KEY = 'thessaloniki-trip:v1';
   const SCHEMA = 2;
+  const VERSION = '3';
   const TZ = 'Europe/Athens';
 
   /* =====================================================================
@@ -32,13 +33,18 @@
     return Math.floor(realMs / 1000) * 1000 + 2 * 3600e3; // EET = UTC+2 (right for December)
   }
 
-  // Preview helper: ?now=2026-12-17T10:00 simulates the Athens clock (it keeps ticking).
+  // Preview: ?now=2026-12-17T10:00 runs the app on a simulated Athens clock (it keeps ticking).
+  // Nothing is saved while previewing, so real data is never touched.
   let simOffset = 0;
+  let previewing = false;
   try {
     const q = new URLSearchParams(location.search).get('now');
     const m = q && /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(q);
-    if (m) simOffset = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) - athensWall(Date.now());
-  } catch (e) { simOffset = 0; }
+    if (m) {
+      const target = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+      if (Number.isFinite(target)) { simOffset = target - athensWall(Date.now()); previewing = true; }
+    }
+  } catch (e) { simOffset = 0; previewing = false; }
   const now = () => athensWall(Date.now()) + simOffset;
 
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -53,7 +59,7 @@
   const TRIP_BACK = Date.UTC(2026, 11, 17, 14, 0, 0);
   const TRIP_END = Date.UTC(2026, 11, 17, 16, 0, 0);
 
-  /** pre → dep (trip day, before bus) → away → back (14–16h) → done */
+  /** pre → dep (trip day, before the bus) → away → back (14–16h) → done */
   function stage(n) {
     if (n < TRIP_DAY) return 'pre';
     if (n < TRIP_START) return 'dep';
@@ -61,13 +67,12 @@
     if (n < TRIP_END) return 'back';
     return 'done';
   }
-  const isTrip = (st) => st === 'dep' || st === 'away' || st === 'back';
 
   /* =====================================================================
-     Money — integer cents; accepts "4,50", "4.50", "€ 1.234,50", ",5".
+     Money: integer cents; accepts "4,50", "4.50", "€ 1.234,50", ",5".
      ===================================================================== */
   function parseMoney(input) {
-    let s = String(input == null ? '' : input).trim().replace(/[€\s ]/g, '').replace(/^eur/i, '');
+    let s = String(input == null ? '' : input).trim().replace(/[€\s ]/g, '').replace(/^eur/i, '');
     if (!s) return null;
     const c = s.lastIndexOf(','), d = s.lastIndexOf('.');
     if (c > -1 && d > -1) s = c > d ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
@@ -110,32 +115,32 @@
   }
 
   function defaultGroups() {
-    const mk = (id, emoji, title, sub, days, items) =>
-      ({ id, emoji, title, sub, days, items: items.map((text) => ({ id: uid(), text, done: false })) });
+    const mk = (id, title, sub, days, items) =>
+      ({ id, title, sub, days, items: items.map((text) => ({ id: uid(), text, done: false })) });
     return addV2Items([
-      mk('sun', '🛠️', 'Sunday', '13 Dec', ['2026-12-13', '2026-12-13'], [
+      mk('sun', 'Sunday', '13 Dec', ['2026-12-13', '2026-12-13'], [
         'Free 10+ GB on iPhone (offload to NAS)',
         'Install DJI Mimo, Blackmagic Camera, Skroutz',
         'Pair Osmo + test a 360° pan in a dark room',
       ]),
-      mk('montue', '💶', 'Mon–Tue', '14–15 Dec', ['2026-12-14', '2026-12-15'], [
+      mk('montue', 'Mon–Tue', '14–15 Dec', ['2026-12-14', '2026-12-15'], [
         'Get cash in small notes',
         'Decide gift list',
         'Empty Nikon SD card + charge battery',
       ]),
-      mk('wed', '🌙', 'Wednesday night', '16 Dec', ['2026-12-16', '2026-12-16'], [
+      mk('wed', 'Wednesday night', '16 Dec', ['2026-12-16', '2026-12-16'], [
         'Charge 2 phones, Apple Watch, power bank, Osmo, Nikon',
         'Pack bag',
         'Check COSMOTE data',
         'Turn off auto-upload',
         'Set alarm + outfit ready',
       ]),
-      mk('thu', '🚌', 'Thursday morning', '17 Dec', ['2026-12-17', '2026-12-17'], [
+      mk('thu', 'Thursday morning', '17 Dec', ['2026-12-17', '2026-12-17'], [
         'Unplug everything at 100%',
         'Cash, ID, cards in bag',
         'At school by 07:30',
       ]),
-      mk('pack-tech', '🎒', 'Packing – Tech', '', null, [
+      mk('pack-tech', 'Packing – Tech', '', null, [
         'iPhone 13 Pro',
         'Honor 200 Pro',
         'Apple Watch',
@@ -144,13 +149,13 @@
         'Nikon Coolpix S8100',
         'Earbuds',
       ]),
-      mk('pack-money', '💳', 'Packing – Money/docs', '', null, [
+      mk('pack-money', 'Packing – Money/docs', '', null, [
         'Cash in small notes',
         'Bank card (kept separate)',
         'Student ID',
         'Permission form',
       ]),
-      mk('pack-comfort', '🧣', 'Packing – Comfort', '', null, [
+      mk('pack-comfort', 'Packing – Comfort', '', null, [
         'Warm jacket',
         'Comfy shoes',
         'Water + snack',
@@ -175,6 +180,7 @@
   const isDayKey = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
   const isCents = (v) => Number.isInteger(v) && v >= 0 && v <= 1e9;
   const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
 
   /** Coerce anything (old versions, imports, hand-edited JSON) into a valid state. */
   function normalize(raw) {
@@ -182,7 +188,7 @@
     if (!isObj(raw)) return out;
     const seen = new Set();
     const id = (v) => {
-      let x = typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v) ? v : uid();
+      let x = typeof v === 'string' && ID_RE.test(v) ? v : uid();
       if (seen.has(x)) x = uid();
       seen.add(x);
       return x;
@@ -197,7 +203,7 @@
           if (!isObj(it) || !str(it.text)) return null;
           return { id: id(it.id), text: str(it.text), done: it.done === true };
         }).filter(Boolean);
-        return { id: id(g.id), emoji: str(g.emoji, 16), title: str(g.title, 60) || 'List', sub: str(g.sub, 40), days, items };
+        return { id: id(g.id), title: str(g.title, 60) || 'List', sub: str(g.sub, 40), days, items };
       }).filter(Boolean);
       if (groups.length) out.groups = (typeof raw.v === 'number' ? raw.v : 1) < 2 ? addV2Items(groups) : groups;
     }
@@ -219,13 +225,16 @@
 
     if (isObj(raw.meet) && typeof raw.meet.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(raw.meet.time) && isDayKey(raw.meet.date)) {
       const f = isObj(raw.meet.fired) ? raw.meet.fired : {};
-      out.meet = { time: raw.meet.time, date: raw.meet.date, fired: { m15: f.m15 === true, m5: f.m5 === true, m0: f.m0 === true } };
+      out.meet = {
+        time: raw.meet.time, date: raw.meet.date, place: str(raw.meet.place, 60),
+        fired: { m15: f.m15 === true, m5: f.m5 === true, m0: f.m0 === true },
+      };
     }
 
     if (isObj(raw.ui)) {
       if (isObj(raw.ui.collapsed)) {
         for (const k of Object.keys(raw.ui.collapsed)) {
-          if (raw.ui.collapsed[k] === true && /^[A-Za-z0-9-]{1,40}$/.test(k)) out.ui.collapsed[k] = true;
+          if (raw.ui.collapsed[k] === true && ID_RE.test(k)) out.ui.collapsed[k] = true;
         }
       }
       if (typeof raw.ui.alerts === 'boolean') out.ui.alerts = raw.ui.alerts;
@@ -247,19 +256,20 @@
   let S = load();
 
   function save() {
+    if (previewing) return true; // previews never overwrite real data
     try {
       localStorage.setItem(KEY, JSON.stringify(S));
       storageOK = true;
       return true;
     } catch (e) {
-      if (storageOK) toast('⚠️ Couldn’t save on this device (storage full or private browsing).');
+      if (storageOK) toast('Couldn’t save on this phone. Storage may be full, or this is a private tab.');
       storageOK = false;
       return false;
     }
   }
 
   /* =====================================================================
-     DOM helpers (no innerHTML with user data — everything via textContent)
+     DOM helpers (no innerHTML with user data; text goes in via textContent)
      ===================================================================== */
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -295,28 +305,74 @@
   }
   const focusSel = (sel) => { const el = $(sel); if (el) el.focus(); return !!el; };
 
-  /* ----- Toast (with optional Undo) ----- */
-  let toastTimer = 0;
-  function toast(msg, undo) {
+  /* ----- Line icons: 24px grid, 1.5px stroke, drawn for this app ----- */
+  const ICONS = {
+    check: '<path d="M5 12.5l4.25 4.25L19 7"/>',
+    chevron: '<path d="M6.5 9.25 12 14.75l5.5-5.5"/>',
+    up: '<path d="M12 19.25V4.75M6.25 10.5 12 4.75l5.75 5.75"/>',
+    down: '<path d="M12 4.75v14.5M6.25 13.5 12 19.25l5.75-5.75"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+    edit: '<path d="M4.5 19.5l1-4L16 5a2.1 2.1 0 0 1 3 3L8.5 18.5z"/><path d="M14.5 6.5l3 3"/>',
+    trash: '<path d="M4.5 6.75h15M9.25 6.75v-2h5.5v2"/><path d="M6.5 6.75l.9 12.6a1 1 0 0 0 1 .9h7.2a1 1 0 0 0 1-.9l.9-12.6"/><path d="M10.25 10.5v6M13.75 10.5v6"/>',
+    undo: '<path d="M9 13.75 4.25 9 9 4.25"/><path d="M4.25 9h10a5.5 5.5 0 0 1 0 11H10.5"/>',
+    copy: '<rect x="8.25" y="8.25" width="11.5" height="11.5" rx="1.5"/><path d="M15.75 8.25v-2.5a1.5 1.5 0 0 0-1.5-1.5h-8.5a1.5 1.5 0 0 0-1.5 1.5v8.5a1.5 1.5 0 0 0 1.5 1.5h2.5"/>',
+    download: '<path d="M12 4.25v11M7.25 10.5 12 15.25l4.75-4.75M4.75 19.75h14.5"/>',
+    file: '<path d="M13.75 3.75H7a1.5 1.5 0 0 0-1.5 1.5v13.5a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5z"/><path d="M13.75 3.75V8.5h4.75"/>',
+    clock: '<circle cx="12" cy="12" r="8.25"/><path d="M12 7.5V12l3 2"/>',
+    stop: '<rect x="6.75" y="6.75" width="10.5" height="10.5" rx="1.5"/>',
+    bell: '<path d="M6.25 16.75V11a5.75 5.75 0 0 1 11.5 0v5.75l1.5 1.75H4.75z"/><path d="M10 20.5a2.1 2.1 0 0 0 4 0"/>',
+    pin: '<path d="M12 20.75s-6.25-5.6-6.25-10.5a6.25 6.25 0 0 1 12.5 0c0 4.9-6.25 10.5-6.25 10.5z"/><circle cx="12" cy="10.25" r="2.25"/>',
+    phone: '<rect x="6.75" y="2.75" width="10.5" height="18.5" rx="1.75"/><path d="M12 7.5v7M9.25 12 12 14.75 14.75 12"/>',
+    refresh: '<path d="M19.25 12a7.25 7.25 0 1 1-2.1-5.1"/><path d="M19.25 4.75v4.5h-4.5"/>',
+    reset: '<path d="M4.75 12a7.25 7.25 0 1 0 2.1-5.1"/><path d="M4.75 4.75v4.5h4.5"/>',
+    eye: '<path d="M2.75 12S6 5.75 12 5.75 21.25 12 21.25 12 18 18.25 12 18.25 2.75 12 2.75 12z"/><circle cx="12" cy="12" r="2.75"/>',
+  };
+  function icon(name, cls) {
+    return staticHTML(`<svg class="icon${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`);
+  }
+
+  /* ----- Toast: one message, optional action; pauses while touched or focused ----- */
+  let toastTimer = 0, toastEnds = 0, toastLeft = 0, toastHeld = false;
+  function toast(msg, action) {
     const t = $('#toast');
     if (!t) return;
-    clearTimeout(toastTimer);
-    const kids = [h('span', { text: msg })];
-    if (undo) kids.push(h('button', { class: 'btn small', type: 'button', text: 'Undo', onclick: () => { hideToast(); undo(); } }));
+    const act = typeof action === 'function' ? { label: 'Undo', icon: 'undo', fn: action } : action || null;
+    const kids = [h('span', { class: 'toast-msg', text: msg })];
+    if (act) {
+      kids.push(h('button', { class: 'btn small', type: 'button', onclick: () => { hideToast(); act.fn(); } },
+        act.icon ? icon(act.icon) : null, act.label));
+    }
+    toastHeld = false;
     t.replaceChildren(...kids);
-    t.classList.add('show');
-    toastTimer = setTimeout(hideToast, undo ? 8000 : 3500);
+    armToast(act ? 8000 : 4000);
   }
+  function armToast(ms) { clearTimeout(toastTimer); toastEnds = Date.now() + ms; toastTimer = setTimeout(hideToast, ms); }
   function hideToast() {
+    clearTimeout(toastTimer);
+    toastHeld = false;
     const t = $('#toast');
-    t.classList.remove('show');
-    setTimeout(() => { if (!t.classList.contains('show')) t.replaceChildren(); }, 250);
+    if (t) t.replaceChildren();
+  }
+  function holdToast() {
+    const t = $('#toast');
+    if (toastHeld || !t || !t.firstChild) return;
+    toastHeld = true;
+    clearTimeout(toastTimer);
+    toastLeft = Math.max(2500, toastEnds - Date.now());
+  }
+  function releaseToast() {
+    if (!toastHeld) return;
+    toastHeld = false;
+    const t = $('#toast');
+    if (t && t.firstChild) armToast(toastLeft);
   }
 
   /* ----- Confirm dialog (native <dialog>, falls back to confirm()) ----- */
-  function confirmBox(title, body, okText = 'OK', danger = false) {
+  function confirmBox(title, body, okText, danger) {
     const d = $('#dlg');
     if (!d || typeof d.showModal !== 'function') return Promise.resolve(window.confirm(`${title}\n\n${body}`));
+    if (d.open) return Promise.resolve(false);
     $('#dlgTitle').textContent = title;
     $('#dlgBody').textContent = body;
     const ok = $('#dlgOk');
@@ -341,60 +397,89 @@
     }
     return null;
   }
-  function progressBar(key, label, { thick = false, decorative = false } = {}) {
-    const attrs = decorative
-      ? { class: 'bar' + (thick ? ' thick' : ''), 'aria-hidden': 'true', 'data-prog': key }
-      : { class: 'bar' + (thick ? ' thick' : ''), role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': label, 'data-prog': key };
+  const isComplete = (key) => { const s = statsFor(key); return !!s && s.total > 0 && s.done === s.total; };
+  /** A bar with a label is announced as a progressbar; without one it is decoration next to a count. */
+  function progressBar(key, label) {
+    const attrs = label
+      ? { class: 'bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': label, 'data-prog': key }
+      : { class: 'bar', 'aria-hidden': 'true', 'data-prog': key };
     return h('div', attrs, h('span', { class: 'fill' }));
   }
+  const countEl = (key) => h('span', { class: 'count', 'data-count': key });
   function syncProgress(root = document) {
     for (const el of $$('[data-prog]', root)) {
       const s = statsFor(el.dataset.prog);
       if (!s) continue;
       if (el.getAttribute('role') === 'progressbar') {
         el.setAttribute('aria-valuenow', String(s.pct));
-        el.setAttribute('aria-valuetext', `${s.done} of ${s.total} done (${s.pct}%)`);
+        el.setAttribute('aria-valuetext', `${s.done} of ${s.total} done`);
       }
-      el.classList.toggle('full', s.total > 0 && s.done === s.total);
       el.firstElementChild.style.width = s.pct + '%';
     }
-    for (const el of $$('[data-count]', root)) { const s = statsFor(el.dataset.count); if (s) el.textContent = `${s.done}/${s.total}`; }
+    for (const el of $$('[data-count]', root)) {
+      const s = statsFor(el.dataset.count);
+      if (!s) continue;
+      const complete = s.total > 0 && s.done === s.total;
+      el.classList.toggle('complete', complete);
+      el.replaceChildren(...(complete ? [icon('check')] : []),
+        h('span', { class: 'num', 'aria-hidden': 'true', text: `${s.done}/${s.total}` }),
+        h('span', { class: 'sr-only', text: `${s.done} of ${s.total} done` }));
+    }
+    for (const el of $$('[data-tally]', root)) { const s = statsFor(el.dataset.tally); if (s) el.textContent = `${s.done} of ${s.total}`; }
     for (const el of $$('[data-pct]', root)) { const s = statsFor(el.dataset.pct); if (s) el.textContent = `${s.pct}%`; }
+    for (const el of $$('[data-when-complete]', root)) el.hidden = !el.dataset.whenComplete.split(' ').every(isComplete);
   }
 
   /* =====================================================================
      Checklist items
      ===================================================================== */
   let editMode = false;
+  const allDone = () => isComplete('all');
 
   function checkItem(g, it) {
-    const input = h('input', {
-      type: 'checkbox', checked: it.done,
-      onchange: (e) => {
-        it.done = e.target.checked;
-        save();
-        syncProgress();
-        if (it.done) {
-          buzz(12);
-          if (g.items.length && g.items.every((x) => x.done)) toast(`🎉 ${g.title} — all done!`);
-        }
-      },
-    });
     return h('li', null, h('label', { class: 'check' },
-      input, h('span', { class: 'box', 'aria-hidden': 'true' }), h('span', { class: 'txt', text: it.text })));
+      h('input', {
+        type: 'checkbox', id: 'chk-' + it.id, checked: it.done,
+        onchange: (e) => {
+          it.done = e.target.checked;
+          save();
+          syncProgress();
+          if (!it.done) return;
+          buzz(12);
+          if (allDone()) toast('Everything is ticked. You’re ready for Thessaloniki.');
+          else if (g.items.every((x) => x.done)) toast(`${g.title}: all done.`);
+        },
+      }),
+      h('span', { class: 'box', 'aria-hidden': 'true' }, icon('check')),
+      h('span', { class: 'txt', text: it.text })));
   }
+
+  /** Grow a one-line textarea to fit its text (skipped while it is hidden). */
+  function fitText(t) {
+    if (!t.offsetParent) return;
+    t.style.height = 'auto';
+    t.style.height = t.scrollHeight + 2 + 'px'; // + the 1px borders
+  }
+  const fitAll = (root = document) => { for (const t of $$('textarea.item-text', root)) fitText(t); };
 
   function editItem(g, it, idx) {
     const last = g.items.length - 1;
-    return h('li', { class: 'edit-item', 'data-id': it.id },
-      h('input', {
-        type: 'text', value: it.text, maxlength: 200, 'aria-label': `Edit item ${idx + 1} of ${g.title}`,
-        onchange: (e) => { const v = e.target.value.trim(); if (v) { it.text = v.slice(0, 200); save(); } else e.target.value = it.text; },
+    return h('li', { class: 'edit-row', 'data-id': it.id },
+      h('textarea', {
+        class: 'item-text', id: 'ed-' + it.id, value: it.text, rows: 1, maxlength: 200, enterkeyhint: 'done',
+        'aria-label': `Item ${idx + 1} in ${g.title}`,
+        oninput: (e) => fitText(e.target),
+        onchange: (e) => {
+          const v = e.target.value.replace(/\s+/g, ' ').trim();
+          if (v) { it.text = v.slice(0, 200); save(); }
+          e.target.value = it.text;
+          fitText(e.target);
+        },
         onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } },
       }),
-      h('button', { class: 'iconbtn', type: 'button', 'data-act': 'up', disabled: idx === 0, 'aria-label': `Move up: ${it.text}`, text: '↑', onclick: () => moveItem(g, it.id, -1) }),
-      h('button', { class: 'iconbtn', type: 'button', 'data-act': 'down', disabled: idx === last, 'aria-label': `Move down: ${it.text}`, text: '↓', onclick: () => moveItem(g, it.id, 1) }),
-      h('button', { class: 'iconbtn del', type: 'button', 'data-act': 'del', 'aria-label': `Delete: ${it.text}`, text: '🗑', onclick: () => deleteItem(g, it.id) }));
+      h('button', { class: 'iconbtn', type: 'button', 'data-act': 'up', disabled: idx === 0, 'aria-label': `Move up: ${it.text}`, onclick: () => moveItem(g, it.id, -1) }, icon('up')),
+      h('button', { class: 'iconbtn', type: 'button', 'data-act': 'down', disabled: idx === last, 'aria-label': `Move down: ${it.text}`, onclick: () => moveItem(g, it.id, 1) }, icon('down')),
+      h('button', { class: 'iconbtn del', type: 'button', 'data-act': 'del', 'aria-label': `Delete: ${it.text}`, onclick: () => deleteItem(g, it.id) }, icon('trash')));
   }
 
   function moveItem(g, id, dir) {
@@ -419,17 +504,18 @@
     render('checklist');
     const next = g.items[Math.min(i, g.items.length - 1)];
     if (!(next && focusSel(`#view-checklist [data-id="${next.id}"] [data-act="del"]`))) focusSel(`[data-add="${g.id}"] input`);
-    toast(`🗑️ Deleted “${clip(it.text)}”`, () => {
+    toast(`Deleted “${clip(it.text)}”.`, () => {
       g.items.splice(Math.min(i, g.items.length), 0, it);
       save();
       render(current);
+      focusSel(`#view-checklist [data-id="${it.id}"] input`);
     });
   }
 
   function addItemForm(g) {
-    const input = h('input', { type: 'text', placeholder: 'Add an item…', maxlength: 200, 'aria-label': `New item for ${g.title}`, enterkeyhint: 'done', autocomplete: 'off' });
+    const input = h('input', { type: 'text', placeholder: 'New item', maxlength: 200, 'aria-label': `New item for ${g.title}`, enterkeyhint: 'done', autocomplete: 'off' });
     return h('form', {
-      class: 'edit-item', 'data-add': g.id, novalidate: true,
+      class: 'add-row', 'data-add': g.id, novalidate: true,
       onsubmit: (e) => {
         e.preventDefault();
         const t = input.value.trim();
@@ -439,249 +525,169 @@
         render('checklist');
         focusSel(`[data-add="${g.id}"] input`);
       },
-    }, input, h('button', { class: 'btn small', type: 'submit', text: 'Add' }));
+    }, input, h('button', { class: 'btn small quiet', type: 'submit' }, icon('plus'), 'Add'));
   }
 
-  function groupCard(g, today) {
+  function setGroupOpen(id, open) {
+    const t = document.getElementById('gt-' + id), b = document.getElementById('gb-' + id);
+    if (!t || !b) return;
+    t.setAttribute('aria-expanded', String(open));
+    b.hidden = !open;
+    if (open) fitAll(b);
+    if (open) delete S.ui.collapsed[id]; else S.ui.collapsed[id] = true;
+    save();
+  }
+
+  /** A plain section: heading button (disclosure), thin divider, bar, items. */
+  function groupSection(g, today) {
     const isToday = !!(g.days && g.days[0] <= today && today <= g.days[1]);
-    const det = h('details', { class: 'card group' + (isToday ? ' today' : ''), 'data-group': g.id });
-    det.open = !S.ui.collapsed[g.id];
-    det.addEventListener('toggle', () => {
-      if (det.open) delete S.ui.collapsed[g.id]; else S.ui.collapsed[g.id] = true;
-      save();
-    });
-    det.append(
-      h('summary', null,
-        h('span', { class: 'g-emoji', 'aria-hidden': 'true', text: g.emoji || '•' }),
-        h('span', null,
-          h('span', { class: 'g-title', text: g.title }),
-          g.sub ? h('span', { class: 'g-sub', text: g.sub }) : null,
-          isToday ? h('span', { class: 'badge', text: 'Today' }) : null),
-        h('span', { class: 'g-right' },
-          h('span', { class: 'g-count', 'data-count': 'g:' + g.id }),
-          h('span', { class: 'chev', 'aria-hidden': 'true', text: '▾' })),
-        progressBar('g:' + g.id, '', { decorative: true })),
-      h('div', { class: 'g-body' },
+    const open = !S.ui.collapsed[g.id];
+    const bodyId = 'gb-' + g.id;
+    const toggle = h('button', {
+      class: 'g-toggle', type: 'button', id: 'gt-' + g.id, 'aria-expanded': String(open), 'aria-controls': bodyId,
+      onclick: () => setGroupOpen(g.id, toggle.getAttribute('aria-expanded') !== 'true'),
+    },
+    h('span', { class: 'g-name' }, g.title, h('span', { class: 'g-sub', text: [g.sub, isToday ? 'today' : ''].filter(Boolean).join(', ') })),
+    countEl('g:' + g.id),
+    icon('chevron', 'chev'));
+    return h('section', { class: 'group', 'data-group': g.id },
+      h('h2', { class: 'g-head' }, toggle),
+      progressBar('g:' + g.id),
+      h('div', { class: 'g-body', id: bodyId, hidden: !open },
         g.items.length
           ? h('ul', { class: 'items' }, g.items.map((it, i) => (editMode ? editItem(g, it, i) : checkItem(g, it))))
-          : h('p', { class: 'empty', text: editMode ? 'No items yet — add one below.' : 'No items yet. Tap “Edit lists” to add some.' }),
+          : h('p', { class: 'empty', text: editMode ? 'This list is empty. Add an item below.' : 'This list is empty. Tap Edit to add items.' }),
         editMode ? addItemForm(g) : null));
-    return det;
   }
 
   function renderChecklist(v) {
     const today = dayKey(now());
     fill(v,
-      h('div', { class: 'row' },
-        h('h1', { class: 'view-title grow' }, 'Checklist'),
+      h('div', { class: 'title-row' },
+        h('h1', null, 'Checklist'),
         h('button', {
-          class: 'btn small subtle', type: 'button', id: 'editToggle', 'aria-pressed': String(editMode),
-          text: editMode ? '✓ Done editing' : '✏️ Edit lists',
+          class: 'btn small quiet', type: 'button', id: 'editToggle',
           onclick: () => { editMode = !editMode; render('checklist'); focusSel('#editToggle'); },
-        })),
-      h('section', { class: 'card', 'aria-label': 'Overall progress' },
-        h('div', { class: 'prog-line' },
-          h('span', null, h('strong', null, 'Overall'), ' · ', h('span', { class: 'muted', 'data-count': 'all' }), h('span', { class: 'muted' }, ' ticked')),
-          h('span', { class: 'big-pct', 'data-pct': 'all' })),
-        progressBar('all', 'Overall checklist progress', { thick: true })),
-      editMode ? h('p', { class: 'small muted', text: 'Edit mode: rename items, reorder with ↑ ↓, delete with 🗑, or add new ones at the bottom of each list.' }) : null,
-      S.groups.map((g) => groupCard(g, today)));
+        }, icon(editMode ? 'check' : 'edit'), editMode ? 'Done' : 'Edit')),
+      h('div', { class: 'overall' },
+        h('p', { class: 'overall-line' },
+          h('span', { class: 'big accent', 'data-pct': 'all' }),
+          h('span', { class: 'muted' }, h('span', { 'data-tally': 'all' }), ' ticked')),
+        progressBar('all', 'All checklists')),
+      editMode ? h('p', { class: 'hint', text: 'Rename items, move them up or down, or delete them. New items go at the end of each list.' }) : null,
+      S.groups.map((g) => groupSection(g, today)));
+    if (editMode) fitAll(v);
   }
 
   /* =====================================================================
-     Home
+     Home: the countdown and today's checklist, nothing else
      ===================================================================== */
-  const HERO_ART = `
-<svg class="hero-art" viewBox="0 0 230 230" aria-hidden="true" focusable="false">
-  <defs><mask id="moonCut"><rect width="230" height="230" fill="#fff"/><circle cx="126" cy="106" r="17" fill="#000"/></mask></defs>
-  <g class="spin" fill="none" stroke-linecap="round">
-    <path d="M115 30 A85 85 0 1 1 30 115" stroke="#6f9bff" stroke-width="7" opacity=".28"/>
-    <path d="M115 52 A63 63 0 1 1 52 115" stroke="#9db8ff" stroke-width="5" opacity=".4"/>
-    <path d="M115 74 A41 41 0 1 1 74 115" stroke="#f4c95d" stroke-width="4" opacity=".55"/>
-    <path d="M200 115 A85 85 0 0 1 160 187" stroke="#f4c95d" stroke-width="3" opacity=".35"/>
-  </g>
-  <circle cx="115" cy="115" r="34" fill="#f4c95d" opacity=".12"/>
-  <circle cx="115" cy="115" r="20" fill="#f4c95d" mask="url(#moonCut)"/>
-  <g fill="#ffe29a">
-    <path transform="translate(40 52)" d="M0-7L1.8-1.8 7 0 1.8 1.8 0 7-1.8 1.8-7 0-1.8-1.8Z"/>
-    <path transform="translate(186 70) scale(.7)" d="M0-7L1.8-1.8 7 0 1.8 1.8 0 7-1.8 1.8-7 0-1.8-1.8Z"/>
-    <path transform="translate(70 190) scale(.8)" d="M0-7L1.8-1.8 7 0 1.8 1.8 0 7-1.8 1.8-7 0-1.8-1.8Z"/>
-  </g>
-</svg>`;
+  const HOME = {
+    pre: { title: 'Bus leaves in', line: 'Thu 17 Dec · bus 08:00', target: TRIP_START },
+    dep: { title: 'It’s trip day. Bus leaves in', line: 'Be at school by 07:30 · bus 08:00', target: TRIP_START },
+    away: { title: 'Back at school in about', line: 'Thu 17 Dec · back around 14:00', target: TRIP_BACK },
+    back: { title: 'Heading home', line: 'Back at school around 14:00', target: null },
+    done: { title: 'Trip done', line: 'Thu 17 Dec · Thessaloniki', target: null },
+  };
 
-  let cd = null;        // live countdown refs
-  let homeKey = '';     // re-render home when stage or day changes
+  let cd = null;      // live countdown refs
+  let homeKey = '';   // re-render home when the stage or day changes
 
-  function countdown(target, label, withDays) {
-    const units = withDays ? [['d', 'days'], ['h', 'hours'], ['m', 'min'], ['s', 'sec']] : [['h', 'hours'], ['m', 'min'], ['s', 'sec']];
-    const els = {};
-    const box = h('div', { class: 'cd' + (withDays ? '' : ' three'), role: 'timer' },
-      units.map(([k, u]) => h('div', { class: 'tile' }, (els[k] = h('span', { class: 'num', text: '00' })), h('span', { class: 'unit', text: u }))));
-    cd = { target, els, box, withDays, last: '' };
-    updateCountdown(now());
-    return [h('p', { class: 'cd-label', text: label }), box];
+  function flipTile() {
+    const face = h('span', { class: 'flip-face', text: '00' });
+    return { el: h('span', { class: 'flip' }, face), face };
+  }
+  /** Set a tile's digits; flip only when they change (CSS drops the flip for reduced motion). */
+  function setFlip(face, val, animate) {
+    if (face.textContent === val) return;
+    face.textContent = val;
+    if (!animate) return;
+    face.classList.remove('flipping');
+    void face.offsetWidth; // restart the animation
+    face.classList.add('flipping');
   }
 
-  function updateCountdown(n) {
-    if (!cd || !cd.box.isConnected) return;
-    let s = Math.max(0, Math.floor((cd.target - n) / 1000));
-    const d = Math.floor(s / 86400);
-    const hr = cd.withDays ? Math.floor((s % 86400) / 3600) : Math.floor(s / 3600);
-    const mi = Math.floor((s % 3600) / 60);
-    s %= 60;
-    if (cd.els.d) cd.els.d.textContent = pad(d);
-    cd.els.h.textContent = pad(hr);
-    cd.els.m.textContent = pad(mi);
-    cd.els.s.textContent = pad(s);
-    const label = `${cd.withDays ? `${d} days, ` : ''}${hr} hours, ${mi} minutes left`;
-    if (label !== cd.last) { cd.box.setAttribute('aria-label', label); cd.last = label; }
-  }
-
-  function hero(st) {
+  function countdownSection(st) {
     cd = null;
-    const cls = 'hero' + (st === 'done' ? ' done' : isTrip(st) ? ' trip' : '');
-    const inner = h('div', { class: 'hero-inner' });
-    if (st === 'pre') {
-      inner.append(
-        h('p', { class: 'eyebrow', text: 'School trip · Thu 17 Dec 2026' }),
-        h('h1', null, 'Thessaloniki ', h('span', { class: 'accent', text: 'awaits' })),
-        h('p', { class: 'sub', text: 'Bus leaves school at 08:00 · back around 14:00' }),
-        ...countdown(TRIP_START, '🚌 Bus leaves in', true));
-    } else if (st === 'dep') {
-      inner.append(
-        h('p', { class: 'eyebrow', text: '🚌 Trip mode · it’s today!' }),
-        h('h1', null, 'Trip ', h('span', { class: 'accent', text: 'day!' })),
-        h('p', { class: 'sub', text: 'Be at school by 07:30 — the bus leaves at 08:00.' }),
-        ...countdown(TRIP_START, 'Bus leaves in', false));
-    } else if (st === 'away') {
-      inner.append(
-        h('p', { class: 'eyebrow', text: '🚌 Trip mode' }),
-        h('h1', null, 'Enjoy ', h('span', { class: 'accent', text: 'Thessaloniki' })),
-        h('p', { class: 'sub', text: 'Back at school around 14:00.' }),
-        ...countdown(TRIP_BACK, 'Back at school in about', false));
-    } else if (st === 'back') {
-      inner.append(
-        h('p', { class: 'eyebrow', text: '🚌 Trip mode' }),
-        h('h1', null, 'Heading ', h('span', { class: 'accent', text: 'home 🏠' })),
-        h('p', { class: 'sub', text: 'Should be back at school around now.' }),
-        ...countdown(TRIP_END, 'Trip mode ends in', false));
-    } else {
-      inner.append(
-        h('p', { class: 'eyebrow', text: 'Thu 17 Dec 2026' }),
-        h('h1', { class: 'hero-done-title', text: 'Trip done ✅' }),
-        h('p', { class: 'sub', text: 'Hope it was amazing. Here’s your wrap-up 👇' }));
+    const c = HOME[st];
+    const sec = h('section', { class: 'countdown', 'aria-labelledby': 'cdH' }, h('h1', { id: 'cdH', text: c.title }));
+    if (c.target != null) {
+      const faces = {};
+      const row = h('div', { class: 'flips', role: 'timer' },
+        ['d', 'h', 'm', 's'].map((k) => {
+          const t = flipTile();
+          faces[k] = t.face;
+          return h('span', { class: 'flip-unit', 'aria-hidden': 'true' }, t.el, h('span', { class: 'flip-suffix', text: k }));
+        }));
+      sec.append(row);
+      cd = { target: c.target, faces, row, label: '' };
+      updateCountdown(now(), false);
     }
-    return h('section', { class: cls, 'aria-label': 'Trip countdown' }, staticHTML(HERO_ART), inner);
+    sec.append(h('p', { class: 'trip-line', text: c.line }));
+    return sec;
   }
 
-  function todayCard(n) {
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  function updateCountdown(n, animate = true) {
+    if (!cd || (animate && !cd.row.isConnected)) return;
+    let s = Math.max(0, Math.floor((cd.target - n) / 1000));
+    const d = Math.floor(s / 86400), hr = Math.floor((s % 86400) / 3600), mi = Math.floor((s % 3600) / 60);
+    s %= 60;
+    setFlip(cd.faces.d, pad(d), animate);
+    setFlip(cd.faces.h, pad(hr), animate);
+    setFlip(cd.faces.m, pad(mi), animate);
+    setFlip(cd.faces.s, pad(s), animate);
+    const label = `${plural(d, 'day', 'days')}, ${plural(hr, 'hour', 'hours')}, ${plural(mi, 'minute', 'minutes')}`;
+    if (label !== cd.label) { cd.row.setAttribute('aria-label', label); cd.label = label; }
+  }
+
+  function nextGroupAfter(t) {
+    return S.groups.filter((g) => g.days && g.days[0] > t)
+      .sort((a, b) => (a.days[0] < b.days[0] ? -1 : a.days[0] > b.days[0] ? 1 : 0))[0] || null;
+  }
+
+  function todaySection(n, st) {
     const t = dayKey(n);
-    let groups = S.groups.filter((g) => g.days && g.days[0] <= t && t <= g.days[1]);
-    let label = 'Today', meta = niceDay(n);
-    if (!groups.length) {
-      const next = S.groups.filter((g) => g.days && g.days[0] > t)
-        .sort((a, b) => (a.days[0] < b.days[0] ? -1 : a.days[0] > b.days[0] ? 1 : 0))[0];
-      if (next) { groups = [next]; label = 'Coming up'; meta = niceDay(keyToMs(next.days[0])); }
-    }
-    const card = h('section', { class: 'card stack', 'aria-labelledby': 'todayH' },
-      h('div', { class: 'card-head' }, h('h2', { id: 'todayH', text: `📅 ${label}` }), h('span', { class: 'meta', text: meta })));
-    if (!groups.length) {
-      card.append(h('p', { class: 'empty', text: 'Nothing scheduled for today 🎒' }));
-    }
+    const over = st === 'done'; // after the trip no list is "today", not even Thursday's
+    const todays = over ? [] : S.groups.filter((g) => g.days && g.days[0] <= t && t <= g.days[1]);
+    const next = over ? null : nextGroupAfter(t);
+    const groups = todays.length ? todays : next ? [next] : [];
+    const upcoming = !todays.length && !!next;
+    const sec = h('section', { class: 'today', 'aria-labelledby': 'todayH' },
+      h('div', { class: 'sec-head' },
+        h('h2', { id: 'todayH', text: upcoming ? 'Next up' : 'Today' }),
+        h('span', { class: 'meta', text: upcoming ? niceDay(keyToMs(next.days[0])) : niceDay(n) })));
+    if (!groups.length) sec.append(h('p', { class: 'empty', text: st === 'done' ? 'No more lists.' : 'Nothing on the list for today.' }));
     for (const g of groups) {
-      card.append(
-        h('div', { class: 'prog-line' },
-          h('h3', null, `${g.emoji} ${g.title}`),
-          h('span', { class: 'g-count', 'data-count': 'g:' + g.id })),
-        progressBar('g:' + g.id, `${g.title} progress`),
+      sec.append(h('div', { class: 'today-group' },
+        h('div', { class: 'row-between' }, h('h3', { text: g.title }), countEl('g:' + g.id)),
+        progressBar('g:' + g.id),
         g.items.length
           ? h('ul', { class: 'items' }, g.items.map((it) => checkItem(g, it)))
-          : h('p', { class: 'empty', text: 'No items in this list.' }));
+          : h('p', { class: 'empty', text: 'This list is empty.' })));
     }
-    card.append(h('a', { class: 'btn ghost block', href: '#checklist', text: 'All checklists →' }));
-    return card;
+    if (todays.length) {
+      sec.append(h('div', { class: 'all-done', 'data-when-complete': todays.map((g) => 'g:' + g.id).join(' '), hidden: true },
+        h('p', { class: 'all-done-line' }, icon('check'), h('span', { text: 'All done for today.' })),
+        next ? h('a', { class: 'more', href: '#checklist/' + next.id }, `Next up: ${next.title}, ${niceDay(keyToMs(next.days[0]))}`) : null));
+    }
+    sec.append(h('a', { class: 'more', href: '#checklist' }, 'All checklists'));
+    return sec;
   }
 
-  function overallCard() {
-    return h('a', { class: 'card stack link-card', href: '#checklist', 'aria-label': 'Overall prep progress — open checklists' },
-      h('div', { class: 'prog-line' },
-        h('span', null, h('strong', null, '✨ Overall prep'), h('br'), h('span', { class: 'muted small', 'data-count': 'all' }), h('span', { class: 'muted small' }, ' items ticked')),
-        h('span', { class: 'big-pct', 'data-pct': 'all' })),
-      progressBar('all', '', { thick: true, decorative: true }));
+  function renderHome(v) {
+    const n = now(), st = stage(n);
+    homeKey = st + dayKey(n);
+    fill(v, countdownSection(st), todaySection(n, st));
   }
 
-  function packingCard() {
-    const packs = S.groups.filter((g) => !g.days);
-    if (!packs.length) return null;
-    return h('section', { class: 'card stack', 'aria-labelledby': 'packH' },
-      h('h2', { id: 'packH', text: '🎒 Packing' }),
-      packs.map((g) => h('a', { class: 'pack-row', href: '#checklist' },
-        h('span', { class: 'prog-line' }, h('span', { text: `${g.emoji} ${g.title.replace(/^Packing\s*[–-]\s*/, '')}` }), h('span', { class: 'g-count', 'data-count': 'g:' + g.id })),
-        progressBar('g:' + g.id, `${g.title} progress`))));
-  }
+  /* =====================================================================
+     Meet-up timer (own screen; the top-bar button shows it everywhere)
+     ===================================================================== */
+  let meetPrefill = null;  // { time, place } when changing a running timer
+  let meetLevel = '';
+  let meetView = null;     // live refs while the meet-up screen shows a timer
 
-  function cashTotals() {
-    const spent = S.cash.log.reduce((a, e) => a + e.cents, 0);
-    const start = S.cash.start;
-    return { spent, start, left: start == null ? null : start - spent };
-  }
-
-  function cashSummary() {
-    const { spent, left } = cashTotals();
-    const neg = left != null && left < 0;
-    return h('div', { class: 'money-tiles' },
-      h('div', { class: 'money' }, h('div', { class: 'lbl', text: 'Spent' }), h('div', { class: 'val', text: fmtMoney(spent) })),
-      h('div', { class: 'money' + (neg ? ' neg' : '') },
-        h('div', { class: 'lbl', text: 'Cash left' }),
-        h('div', { class: 'val', text: left == null ? '—' : fmtMoney(left) }),
-        neg ? h('div', { class: 'note', text: `⚠️ Over by ${fmtMoney(-left)}` })
-          : left == null ? h('div', { class: 'small muted', text: 'Set starting cash' }) : null));
-  }
-
-  function purchaseForm(prefix) {
-    const err = h('p', { class: 'err', role: 'alert' });
-    const what = h('input', { type: 'text', id: prefix + 'What', placeholder: 'e.g. Bougatsa', maxlength: 80, autocomplete: 'off', enterkeyhint: 'next' });
-    const amt = h('input', { type: 'text', id: prefix + 'Amt', inputmode: 'decimal', placeholder: '0,00', autocomplete: 'off', enterkeyhint: 'done' });
-    return h('form', {
-      class: 'form-grid', novalidate: true,
-      onsubmit: (e) => {
-        e.preventDefault();
-        const c = parseMoney(amt.value);
-        if (c == null || c <= 0) { err.textContent = 'Enter an amount like 3,50'; amt.focus(); return; }
-        S.cash.log.push({ id: uid(), what: what.value.trim().slice(0, 80) || 'Purchase', cents: c, t: now() });
-        save();
-        toast(`➕ ${fmtMoney(c)} logged`);
-        render(current);
-        focusSel('#' + prefix + 'What');
-      },
-    },
-    h('label', { class: 'field' }, 'What', what),
-    h('label', { class: 'field' }, 'Amount €', amt),
-    h('button', { class: 'btn full', type: 'submit', text: '➕ Log purchase' }),
-    h('div', { class: 'full' }, err));
-  }
-
-  function cashQuickCard() {
-    return h('section', { class: 'card stack', 'aria-labelledby': 'cashQH' },
-      h('div', { class: 'card-head' }, h('h2', { id: 'cashQH', text: '💶 Cash' }), h('a', { class: 'meta', href: '#cash', text: 'Full log →' })),
-      cashSummary(),
-      purchaseForm('home'));
-  }
-
-  function wrapUpCard() {
-    const { spent } = cashTotals();
-    const gifts = statsFor('gifts');
-    const all = statsFor('all');
-    return h('section', { class: 'card stack', 'aria-labelledby': 'wrapH' },
-      h('h2', { id: 'wrapH', text: '📊 Wrap-up' }),
-      cashSummary(),
-      h('ul', { class: 'quick wide' },
-        h('li', null, h('b', null, '🧾 Purchases'), `${S.cash.log.length} · ${fmtMoney(spent)}`),
-        h('li', null, h('b', null, '🎁 Gifts'), `${gifts.done}/${gifts.total} bought`),
-        h('li', null, h('b', null, '✅ Checklist'), `${all.pct}% done`)));
-  }
-
-  /* ----- Meet-up timer ----- */
   function meetTarget() {
     if (!S.meet) return null;
     const [H, M] = S.meet.time.split(':').map(Number);
@@ -692,132 +698,178 @@
     return hr ? `${hr}:${pad(mi)}:${pad(se)}` : `${pad(mi)}:${pad(se)}`;
   };
   const LEVEL_TEXT = {
-    ok: '😌 Plenty of time',
-    warn: '🟠 15 minutes or less — start heading back',
-    bad: '🔴 5 minutes or less — go to the meeting point now!',
-    over: '⏰ Time’s up — you should be at the meeting point!',
+    ok: 'Plenty of time.',
+    warn: '15 minutes or less. Start heading back.',
+    bad: '5 minutes or less. Go to the meeting point now.',
+    over: 'Time’s up. You should be at the meeting point.',
   };
 
+  function meetForm() {
+    const p = meetPrefill || {};
+    const err = h('p', { class: 'err', role: 'alert' });
+    const time = h('input', { type: 'time', id: 'meetTime', value: p.time || '', 'aria-describedby': 'meetHelp' });
+    const place = h('input', { type: 'text', id: 'meetPlace', value: p.place || '', maxlength: 60, placeholder: 'e.g. White Tower, main door', autocomplete: 'off', enterkeyhint: 'go' });
+    const go = h('button', { class: 'btn block', type: 'submit' }, icon('clock'), 'Start countdown');
+    const quick = h('div', { class: 'quick', role: 'group', 'aria-labelledby': 'quickL' },
+      [15, 30, 45, 60].map((mins) => h('button', {
+        class: 'btn small quiet', type: 'button',
+        onclick: () => {
+          time.value = hhmm(Math.ceil((now() + mins * 60000) / 60000) * 60000);
+          err.textContent = '';
+          go.focus();
+        },
+      }, mins === 60 ? '1 hour' : `${mins} min`)));
+    return h('form', {
+      class: 'stack', novalidate: true,
+      onsubmit: (e) => { e.preventDefault(); startMeet(time.value, place.value, err, time); },
+    },
+    h('label', { class: 'field', for: 'meetTime' }, 'Meet-up time'), time,
+    h('p', { class: 'field-label', id: 'quickL' }, 'Or count from now'), quick,
+    h('label', { class: 'field', for: 'meetPlace' }, 'Where (optional)'), place,
+    err, go,
+    h('p', { class: 'hint', id: 'meetHelp', text: 'Turns orange at 15 minutes and red at 5, with a beep, a buzz and a notification each time. Keep the app open.' }));
+  }
+
   function notifyLine() {
-    let text, btn = null;
     const canVibrate = 'vibrate' in navigator;
-    if (!('Notification' in window)) text = 'Notifications aren’t available here — sound' + (canVibrate ? ', vibration' : '') + ' and colours still work.';
-    else if (Notification.permission === 'granted') text = '🔔 Notifications on.';
-    else if (Notification.permission === 'denied') text = '🔕 Notifications blocked — sound' + (canVibrate ? ', vibration' : '') + ' and colours still work.';
+    const fallback = canVibrate ? 'You still get the beep, the buzz and the colours.' : 'You still get the beep and the colours.';
+    let text, btn = null;
+    if (!('Notification' in window)) text = `Notifications don’t work here. ${fallback}`;
+    else if (Notification.permission === 'granted') text = 'Notifications are on.';
+    else if (Notification.permission === 'denied') text = `Notifications are blocked. ${fallback}`;
     else {
-      text = 'Want a notification too?';
-      btn = h('button', { class: 'btn small subtle', type: 'button', text: 'Allow notifications', onclick: () => askNotify(true) });
+      text = 'Also show a notification at 15, 5 and 0 minutes.';
+      btn = h('button', { class: 'btn small quiet', type: 'button', onclick: () => askNotify(true) }, icon('bell'), 'Allow notifications');
     }
-    const extra = canVibrate ? '' : ' (This phone can’t vibrate from web apps.)';
-    return h('div', { class: 'row small muted', id: 'notifyLine' }, h('span', { class: 'grow', text: text + extra }), btn);
+    return h('div', { class: 'notify', id: 'notifyLine' }, h('p', { class: 'hint', text }), btn);
   }
 
-  function meetCard() {
-    const m = S.meet;
-    const card = h('section', { class: 'card stack meet-card', id: 'meetCard', 'aria-labelledby': 'meetH' });
-    card.append(h('div', { class: 'card-head' },
-      h('h2', { id: 'meetH', text: '⏱️ Meet-up timer' }),
-      m ? h('span', { class: 'meta', text: `Meet at ${m.time}` }) : null));
-    if (!m) {
-      const err = h('p', { class: 'err', role: 'alert' });
-      const input = h('input', { type: 'time', id: 'meetTime', 'aria-describedby': 'meetHelp', value: meetPrefill || '' });
-      card.append(h('form', {
-        class: 'stack', novalidate: true,
-        onsubmit: (e) => { e.preventDefault(); startMeet(input.value, err, input); },
-      },
-      h('label', { class: 'field', for: 'meetTime', text: 'What time did the teacher say?' }),
-      input, err,
-      h('button', { class: 'btn block', type: 'submit', text: '▶️ Start countdown' }),
-      h('p', { class: 'small muted', id: 'meetHelp', text: 'Turns orange at 15 min and red at 5 min, with alerts at 15, 5 and 0 min while this app is open. Keep it on screen 🔆' })));
-      return card;
-    }
-    card.append(
-      h('div', { class: 'meet-big', id: 'meetBig', role: 'timer', tabindex: '-1', 'aria-label': `Time until meet-up at ${m.time}` }, '--:--'),
-      h('p', { class: 'meet-status', id: 'meetStatus', 'aria-live': 'polite' }),
-      h('p', { class: 'small muted', id: 'meetOver', hidden: true, style: null }),
-      h('div', { class: 'row' },
-        h('button', { class: 'btn subtle grow', type: 'button', text: '✎ Change time', onclick: () => clearMeet(m.time) }),
-        h('button', { class: 'btn ghost grow', type: 'button', text: '✕ Stop timer', onclick: () => clearMeet('') })),
-      h('label', { class: 'switch' },
-        h('input', {
-          type: 'checkbox', checked: S.ui.alerts,
-          onchange: (e) => { S.ui.alerts = e.target.checked; save(); if (S.ui.alerts) unlockAudio(); },
-        }),
-        h('span', null, 'Sound & vibration alerts')),
-      notifyLine());
+  function renderMeet(v) {
+    meetView = null;
     meetLevel = '';
-    return card;
+    const m = S.meet;
+    if (!m) { fill(v, h('h1', null, 'Meet-up'), meetForm()); return; }
+    const faces = {};
+    const tile = (k) => { const t = flipTile(); faces[k] = t.face; return t.el; };
+    const hTile = tile('h'), mTile = tile('m'), sTile = tile('s');
+    const sepH = h('span', { class: 'flip-sep', 'aria-hidden': 'true', text: ':' });
+    hTile.setAttribute('aria-hidden', 'true'); mTile.setAttribute('aria-hidden', 'true'); sTile.setAttribute('aria-hidden', 'true');
+    const box = h('div', { class: 'flips big', id: 'meetBig', role: 'timer', tabindex: '-1' },
+      hTile, sepH, mTile, h('span', { class: 'flip-sep', 'aria-hidden': 'true', text: ':' }), sTile);
+    const status = h('p', { class: 'meet-status', id: 'meetStatus', 'aria-live': 'polite' });
+    const over = h('p', { class: 'meet-over', id: 'meetOver', hidden: true });
+    fill(v,
+      h('div', { class: 'meet', id: 'meetCard' },
+        h('h1', null, `Meet-up at ${m.time}`),
+        m.place ? h('p', { class: 'place' }, icon('pin'), h('span', { text: m.place })) : null,
+        box, status, over,
+        h('div', { class: 'btn-row' },
+          h('button', { class: 'btn quiet grow', type: 'button', onclick: () => clearMeet({ time: m.time, place: m.place }) }, icon('edit'), 'Change time'),
+          h('button', { class: 'btn quiet grow', type: 'button', onclick: () => clearMeet(null) }, icon('stop'), 'Stop timer'))),
+      h('section', { class: 'sec', 'aria-labelledby': 'alertsH' },
+        h('h2', { id: 'alertsH', text: 'Alerts' }),
+        h('label', { class: 'check setting' },
+          h('input', {
+            type: 'checkbox', id: 'alertsToggle', checked: S.ui.alerts,
+            onchange: (e) => { S.ui.alerts = e.target.checked; save(); if (S.ui.alerts) unlockAudio(); },
+          }),
+          h('span', { class: 'box', 'aria-hidden': 'true' }, icon('check')),
+          h('span', { class: 'txt', text: 'Beep and buzz at 15, 5 and 0 minutes' })),
+        notifyLine()));
+    meetView = { box, faces, hTile, sepH, status, over, label: '', fresh: true };
+    updateMeet(now());
   }
 
-  let meetPrefill = '';
-  let meetLevel = '';
-
-  function startMeet(val, err, input) {
+  function startMeet(val, place, err, input) {
     if (!/^([01]\d|2[0-3]):[0-5]\d/.test(val || '')) { err.textContent = 'Pick a time first.'; input.focus(); return; }
     val = val.slice(0, 5);
     const n = now();
     const [H, M] = val.split(':').map(Number);
-    const date = dayKey(n);
-    const target = keyToMs(date) + (H * 60 + M) * 60000;
-    if (target <= n) { err.textContent = `${val} has already passed today — double-check the time.`; input.focus(); return; }
+    let date = dayKey(n);
+    let target = keyToMs(date) + (H * 60 + M) * 60000;
+    if (target <= n) {
+      // Just after midnight counts as tomorrow; anything else in the past is a mistake.
+      if (n - target > 12 * 3600e3) { target += 86400e3; date = dayKey(target); }
+      else { err.textContent = `${val} has already passed. Check the time.`; input.focus(); return; }
+    }
     const rem = target - n;
-    S.meet = { time: val, date, fired: { m15: rem <= 15 * 60e3, m5: rem <= 5 * 60e3, m0: false } };
-    meetPrefill = '';
+    S.meet = { time: val, date, place: str(place, 60), fired: { m15: rem <= 15 * 60e3, m5: rem <= 5 * 60e3, m0: false } };
+    meetPrefill = null;
     save();
     unlockAudio();
     askNotify(false);
     requestWake();
-    render('home');
-    updateMeet(now());
+    render('meet');
     focusSel('#meetBig');
   }
 
   function clearMeet(prefill) {
     S.meet = null;
-    meetPrefill = prefill || '';
+    meetPrefill = prefill;
     save();
     releaseWake();
-    render('home');
+    render('meet');
     updateMeet(now());
     focusSel('#meetTime');
   }
 
+  function setMeetBtn(level, text, label) {
+    const b = $('#meetBtn'), t = $('#meetBtnText');
+    if (!b || !t) return;
+    const cls = 'top-btn' + (level ? ' running ' + level : '');
+    if (b.className !== cls) b.className = cls;
+    if (t.textContent !== text) t.textContent = text;
+    if (label) { if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label); } else b.removeAttribute('aria-label');
+  }
+
   function updateMeet(n) {
-    const chip = $('#meetChip');
     const t = meetTarget();
-    if (t == null) { if (chip) chip.hidden = true; return; }
+    if (t == null) { setMeetBtn('', 'Meet-up', ''); return; }
     const remS = Math.ceil((t - n) / 1000);
+    if (remS < -3600) { // an hour past: tidy the old timer away
+      S.meet = null;
+      save();
+      releaseWake();
+      setMeetBtn('', 'Meet-up', '');
+      if (current === 'meet') render('meet');
+      return;
+    }
     const level = remS <= 0 ? 'over' : remS <= 300 ? 'bad' : remS <= 900 ? 'warn' : 'ok';
+    const f = S.meet.fired;
+    if (remS <= 0 && !f.m0) { f.m0 = f.m5 = f.m15 = true; save(); if (remS > -120) fireAlert(0, remS); }
+    else if (remS <= 300 && remS > 0 && !f.m5) { f.m5 = f.m15 = true; save(); fireAlert(5, remS); }
+    else if (remS <= 900 && remS > 300 && !f.m15) { f.m15 = true; save(); fireAlert(15, remS); }
     const text = remS <= 0 ? '00:00' : fmtDur(remS);
 
-    const f = S.meet.fired;
-    if (remS <= 0 && !f.m0) { f.m0 = f.m5 = f.m15 = true; save(); fireAlert(0); }
-    else if (remS <= 300 && remS > 0 && !f.m5) { f.m5 = f.m15 = true; save(); fireAlert(5); }
-    else if (remS <= 900 && remS > 300 && !f.m15) { f.m15 = true; save(); fireAlert(15); }
-
-    const card = $('#meetCard');
-    const big = $('#meetBig');
-    if (card && big) {
-      big.textContent = text;
+    if (meetView && meetView.box.isConnected) {
+      const mv = meetView, s = Math.max(0, remS), animate = !mv.fresh;
+      const hr = Math.floor(s / 3600), mi = Math.floor((s % 3600) / 60), se = s % 60;
+      const showH = hr > 0;
+      mv.hTile.hidden = !showH;
+      mv.sepH.hidden = !showH;
+      mv.sepH.textContent = showH ? ':' : '';
+      mv.box.classList.toggle('has-h', showH);
+      if (showH) setFlip(mv.faces.h, String(hr), animate); else mv.faces.h.textContent = '';
+      setFlip(mv.faces.m, pad(mi), animate);
+      setFlip(mv.faces.s, pad(se), animate);
+      mv.fresh = false;
+      const label = remS <= 0 ? `Meet-up time at ${S.meet.time} is now`
+        : `${hr ? plural(hr, 'hour', 'hours') + ', ' : ''}${plural(mi, 'minute', 'minutes')} until meet-up at ${S.meet.time}`;
+      if (label !== mv.label) { mv.box.setAttribute('aria-label', label); mv.label = label; }
       if (level !== meetLevel) {
+        const card = $('#meetCard');
         card.classList.remove('ok', 'warn', 'bad', 'over');
         card.classList.add(level);
-        $('#meetStatus').textContent = LEVEL_TEXT[level];
+        mv.status.textContent = LEVEL_TEXT[level];
         meetLevel = level;
       }
-      const over = $('#meetOver');
-      if (remS < 0) { over.hidden = false; over.textContent = `Over by ${fmtDur(-remS)}`; } else over.hidden = true;
+      if (remS < 0) { mv.over.hidden = false; mv.over.textContent = `Over by ${fmtDur(-remS)}`; } else mv.over.hidden = true;
     }
-    if (chip) {
-      chip.hidden = current === 'home';
-      chip.textContent = `⏱ ${remS <= 0 ? 'Now!' : text}`;
-      chip.className = 'meet-chip ' + level;
-      chip.setAttribute('aria-label', remS <= 0 ? 'Meet-up time is now — open timer' : `Meet-up in ${text} — open timer`);
-    }
+    setMeetBtn(level, remS <= 0 ? 'Now' : text, remS <= 0 ? 'Meet-up time is now. Open the timer.' : `Meet-up in ${text}. Open the timer.`);
     if (remS < -15 * 60) releaseWake();
   }
 
-  /* ----- Alerts: vibration, sound (Web Audio), notifications — all optional ----- */
+  /* ----- Alerts: vibration, sound (Web Audio), notifications; all optional ----- */
   function buzz(pattern) { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* unsupported */ } }
 
   let audioCtx = null;
@@ -858,9 +910,9 @@
       const p = Notification.requestPermission();
       if (p && typeof p.then === 'function') {
         p.then(() => { const line = $('#notifyLine'); if (line) line.replaceWith(notifyLine()); })
-          .catch(() => { if (fromButton) toast('Notifications aren’t available here.'); });
+          .catch(() => { if (fromButton) toast('Notifications don’t work here.'); });
       }
-    } catch (e) { if (fromButton) toast('Notifications aren’t available here.'); }
+    } catch (e) { if (fromButton) toast('Notifications don’t work here.'); }
   }
   function notify(title, body) {
     try {
@@ -872,14 +924,17 @@
       } else fallback();
     } catch (e) { /* ignore */ }
   }
-  function fireAlert(min) {
-    const at = S.meet ? S.meet.time : '';
-    const msg = min === 0 ? `⏰ Time’s up! Meet-up was ${at}.` : `⏱️ ${min} minutes until meet-up (${at})`;
+  function fireAlert(min, remS) {
+    const m = S.meet;
+    if (!m) return;
+    const left = Math.max(1, Math.ceil(remS / 60));
+    const where = m.place ? ` (${m.place})` : '';
+    const msg = min === 0 ? `Time’s up. Meet-up was at ${m.time}${where}.` : `${plural(left, 'minute', 'minutes')} until meet-up at ${m.time}${where}.`;
     toast(msg);
     if (!S.ui.alerts) return;
     buzz(min === 0 ? [500, 200, 500, 200, 800] : min === 5 ? [300, 150, 300] : [250]);
     beep(min === 0 ? 3 : min === 5 ? 2 : 1, min === 0 ? 880 : 660);
-    notify(min === 0 ? 'Meet-up time!' : `Meet-up in ${min} min`, msg);
+    notify(min === 0 ? 'Meet-up time' : `Meet-up in ${left} min`, msg);
   }
 
   /* ----- Keep the screen awake while a meet-up timer runs (if supported) ----- */
@@ -897,21 +952,17 @@
     wakeLock = null;
   }
 
-  function renderHome(v) {
-    const n = now(), st = stage(n);
-    homeKey = st + dayKey(n);
-    let parts;
-    if (st === 'pre') parts = [hero(st), todayCard(n), overallCard(), packingCard(), meetCard()];
-    else if (st === 'dep') parts = [hero(st), todayCard(n), packingCard(), meetCard(), cashQuickCard()];
-    else if (st === 'away' || st === 'back') parts = [hero(st), meetCard(), cashQuickCard(), todayCard(n)];
-    else parts = [hero(st), wrapUpCard()];
-    fill(v, parts);
-  }
-
   /* =====================================================================
      Cash
      ===================================================================== */
   let lastCashDel = null;
+  let editStart = false;
+
+  function cashTotals() {
+    const spent = S.cash.log.reduce((a, e) => a + e.cents, 0);
+    const start = S.cash.start;
+    return { spent, start, left: start == null ? null : start - spent };
+  }
 
   function deleteCash(id) {
     const i = S.cash.log.findIndex((e) => e.id === id);
@@ -921,7 +972,7 @@
     save();
     render('cash');
     focusSel('#logH');
-    toast(`🗑️ Deleted ${entry.what} (${fmtMoney(entry.cents)})`, undoCash);
+    toast(`Deleted ${clip(entry.what, 24)}, ${fmtMoney(entry.cents)}.`, undoCash);
   }
   function undoCash() {
     if (!lastCashDel) return;
@@ -929,50 +980,89 @@
     lastCashDel = null;
     save();
     render(current);
-    toast('↩️ Restored');
+    focusSel('#logH');
+    toast('Purchase restored.');
+  }
+
+  function startBlock(start) {
+    if (start != null && !editStart) {
+      return h('p', { class: 'start-line' }, `You started with ${fmtMoney(start)}. `,
+        h('button', { class: 'linkbtn', type: 'button', id: 'startEdit', onclick: () => { editStart = true; render('cash'); focusSel('#startCash'); } }, 'Change'));
+    }
+    const err = h('p', { class: 'err', role: 'alert' });
+    const input = h('input', { type: 'text', inputmode: 'decimal', id: 'startCash', placeholder: 'e.g. 50', value: start == null ? '' : centsToInput(start), autocomplete: 'off', enterkeyhint: 'done' });
+    return h('section', { class: 'sec', 'aria-labelledby': 'startH' },
+      h('h2', { id: 'startH', text: 'Starting cash' }),
+      h('form', {
+        class: 'form-grid', novalidate: true,
+        onsubmit: (e) => {
+          e.preventDefault();
+          const c = parseMoney(input.value);
+          if (c == null) { err.textContent = 'Enter an amount like 50 or 42,50.'; input.focus(); return; }
+          S.cash.start = c;
+          editStart = false;
+          save();
+          toast(`Starting cash set to ${fmtMoney(c)}.`);
+          render('cash');
+          focusSel('#cashWhat');
+        },
+      },
+      h('label', { class: 'field' }, 'Cash in your wallet (€)', input),
+      h('button', { class: 'btn', type: 'submit' }, 'Save'),
+      h('div', { class: 'full' }, err)));
+  }
+
+  function purchaseForm() {
+    const err = h('p', { class: 'err', role: 'alert', id: 'cashErr' });
+    const what = h('input', { type: 'text', id: 'cashWhat', placeholder: 'e.g. Bougatsa', maxlength: 80, autocomplete: 'off', enterkeyhint: 'next' });
+    const amt = h('input', { type: 'text', id: 'cashAmt', inputmode: 'decimal', placeholder: '0,00', autocomplete: 'off', enterkeyhint: 'done' });
+    return h('form', {
+      class: 'form-grid', novalidate: true,
+      onsubmit: (e) => {
+        e.preventDefault();
+        const c = parseMoney(amt.value);
+        if (c == null || c <= 0) { err.textContent = 'Enter an amount like 3,50.'; amt.focus(); return; }
+        const w = what.value.trim().slice(0, 80) || 'Purchase';
+        S.cash.log.push({ id: uid(), what: w, cents: c, t: now() });
+        save();
+        toast(`Logged ${clip(w, 24)}, ${fmtMoney(c)}.`);
+        render('cash');
+        focusSel('#cashWhat');
+      },
+    },
+    h('label', { class: 'field' }, 'What', what),
+    h('label', { class: 'field' }, 'Amount (€)', amt),
+    h('button', { class: 'btn full', type: 'submit' }, icon('plus'), 'Log purchase'),
+    h('div', { class: 'full' }, err));
   }
 
   function renderCash(v) {
-    const start = S.cash.start;
-    const errS = h('p', { class: 'err', role: 'alert' });
-    const startIn = h('input', { type: 'text', inputmode: 'decimal', id: 'startCash', placeholder: 'e.g. 50', value: start == null ? '' : centsToInput(start), autocomplete: 'off' });
+    const { spent, start, left } = cashTotals();
+    const neg = left != null && left < 0;
     const log = [...S.cash.log].reverse();
     fill(v,
-      h('h1', { class: 'view-title' }, '💶 Cash'),
-      h('p', { class: 'lede', text: 'Log what you spend so you never run dry mid-trip.' }),
-      h('section', { class: 'card', 'aria-label': 'Cash summary', 'aria-live': 'polite' }, cashSummary()),
-      h('section', { class: 'card stack', 'aria-labelledby': 'startH' },
-        h('h2', { id: 'startH', text: 'Starting cash' }),
-        h('form', {
-          class: 'form-grid', novalidate: true,
-          onsubmit: (e) => {
-            e.preventDefault();
-            const c = parseMoney(startIn.value);
-            if (c == null) { errS.textContent = 'Enter an amount like 50 or 42,50'; startIn.focus(); return; }
-            S.cash.start = c;
-            save();
-            toast(`💶 Starting cash set to ${fmtMoney(c)}`);
-            render('cash');
-            focusSel('#cashWhat');
-          },
-        },
-        h('label', { class: 'field' }, 'Cash in your wallet (€)', startIn),
-        h('button', { class: 'btn', type: 'submit', text: start == null ? 'Set' : 'Update' }),
-        h('div', { class: 'full' }, errS))),
-      h('section', { class: 'card stack', 'aria-labelledby': 'addH' },
+      h('h1', null, 'Cash'),
+      h('div', { class: 'figures' },
+        h('div', { class: 'figure' }, h('span', { class: 'lbl', text: 'Spent' }), h('span', { class: 'val', id: 'cashSpent', text: fmtMoney(spent) })),
+        h('div', { class: 'figure' + (neg ? ' neg' : '') },
+          h('span', { class: 'lbl', text: 'Cash left' }),
+          h('span', { class: 'val' + (left != null && !neg ? ' accent' : ''), id: 'cashLeft', text: left == null ? '–' : fmtMoney(left) }),
+          neg ? h('span', { class: 'note', text: `Over by ${fmtMoney(-left)}` }) : null)),
+      startBlock(start),
+      h('section', { class: 'sec', 'aria-labelledby': 'addH' },
         h('h2', { id: 'addH', text: 'Log a purchase' }),
-        purchaseForm('cash')),
-      h('section', { class: 'card stack', 'aria-labelledby': 'logH' },
-        h('div', { class: 'card-head' },
+        purchaseForm()),
+      h('section', { class: 'sec', 'aria-labelledby': 'logH' },
+        h('div', { class: 'sec-head' },
           h('h2', { id: 'logH', tabindex: '-1', text: 'Purchases' }),
-          h('span', { class: 'meta', text: `${log.length} ${log.length === 1 ? 'item' : 'items'}` })),
-        lastCashDel ? h('button', { class: 'btn subtle small', type: 'button', text: `↩️ Undo delete (${clip(lastCashDel.entry.what, 18)})`, onclick: undoCash }) : null,
+          h('span', { class: 'meta', text: plural(log.length, 'item', 'items') })),
+        lastCashDel ? h('button', { class: 'btn small quiet', type: 'button', onclick: undoCash }, icon('undo'), `Undo delete: ${clip(lastCashDel.entry.what, 24)}`) : null,
         log.length
           ? h('ul', { class: 'log' }, log.map((e) => h('li', null,
-            h('span', { class: 'what' }, e.what, e.t ? h('span', { class: 'when', text: `${niceDay(e.t)} · ${hhmm(e.t)}` }) : null),
+            h('span', { class: 'what' }, e.what, e.t ? h('span', { class: 'when', text: `${niceDay(e.t)}, ${hhmm(e.t)}` }) : null),
             h('span', { class: 'amt', text: fmtMoney(e.cents) }),
-            h('button', { class: 'iconbtn del', type: 'button', 'aria-label': `Delete ${e.what}, ${fmtMoney(e.cents)}`, text: '🗑', onclick: () => deleteCash(e.id) }))))
-          : h('p', { class: 'empty', text: 'No purchases yet. Bougatsa counts 🥐' })));
+            h('button', { class: 'iconbtn del', type: 'button', 'aria-label': `Delete ${e.what}, ${fmtMoney(e.cents)}`, onclick: () => deleteCash(e.id) }, icon('trash')))))
+          : h('p', { class: 'empty', text: 'No purchases yet. A bougatsa counts.' })));
   }
 
   /* =====================================================================
@@ -981,47 +1071,57 @@
   let giftEditId = null;
 
   function giftBudgetText() {
-    const planned = S.gifts.reduce((a, g) => a + (g.max || 0), 0);
-    const toBuy = S.gifts.filter((g) => !g.bought).reduce((a, g) => a + (g.max || 0), 0);
-    return planned ? `Budget ${fmtMoney(planned)} · ${fmtMoney(toBuy)} still to buy` : 'Add a max € to plan your budget';
+    const priced = S.gifts.filter((g) => g.max != null);
+    if (!priced.length) return 'Add a max price to plan your budget.';
+    const planned = priced.reduce((a, g) => a + g.max, 0);
+    const toBuy = priced.filter((g) => !g.bought).reduce((a, g) => a + g.max, 0);
+    return toBuy ? `${fmtMoney(planned)} planned, ${fmtMoney(toBuy)} still to buy.` : `${fmtMoney(planned)} planned, all bought.`;
   }
 
   function giftRow(g) {
     if (giftEditId === g.id) {
-      const n = h('input', { type: 'text', value: g.name, maxlength: 80, 'aria-label': 'Gift name', id: 'giftEditName' });
-      const m = h('input', { type: 'text', inputmode: 'decimal', value: g.max == null ? '' : centsToInput(g.max), placeholder: 'max €', 'aria-label': 'Max €' });
+      const n = h('input', { type: 'text', value: g.name, maxlength: 80, 'aria-label': 'Gift', id: 'giftEditName' });
+      const m = h('input', { type: 'text', inputmode: 'decimal', value: g.max == null ? '' : centsToInput(g.max), placeholder: 'Max €', 'aria-label': 'Max price (€)' });
       const err = h('p', { class: 'err', role: 'alert' });
       return h('li', { 'data-id': g.id }, h('form', {
-        class: 'form-grid edit-box', novalidate: true,
+        class: 'form-grid edit-gift', novalidate: true,
         onsubmit: (e) => {
           e.preventDefault();
           const name = n.value.trim();
           const mx = m.value.trim() ? parseMoney(m.value) : null;
           if (!name) { err.textContent = 'Give it a name.'; n.focus(); return; }
-          if (m.value.trim() && mx == null) { err.textContent = 'Max should be an amount like 15 or 9,90.'; m.focus(); return; }
-          g.name = name.slice(0, 80); g.max = mx;
+          if (m.value.trim() && mx == null) { err.textContent = 'Enter a price like 15 or 9,90.'; m.focus(); return; }
+          g.name = name.slice(0, 80);
+          g.max = mx;
           giftEditId = null;
           save();
           render('gifts');
           focusSel(`#view-gifts [data-id="${g.id}"] input`);
         },
       }, n, m,
-      h('div', { class: 'row full' },
-        h('button', { class: 'btn small', type: 'submit', text: 'Save' }),
-        h('button', { class: 'btn small ghost', type: 'button', text: 'Cancel', onclick: () => { giftEditId = null; render('gifts'); focusSel(`#view-gifts [data-id="${g.id}"] input`); } })),
+      h('div', { class: 'btn-row full' },
+        h('button', { class: 'btn small', type: 'submit' }, 'Save'),
+        h('button', { class: 'btn small quiet', type: 'button', onclick: () => { giftEditId = null; render('gifts'); focusSel(`#view-gifts [data-id="${g.id}"] input`); } }, 'Cancel')),
       h('div', { class: 'full' }, err)));
     }
     return h('li', { class: 'row-item', 'data-id': g.id },
       h('label', { class: 'check' },
         h('input', {
-          type: 'checkbox', checked: g.bought,
-          onchange: (e) => { g.bought = e.target.checked; save(); syncProgress(); const b = $('#giftBudget'); if (b) b.textContent = giftBudgetText(); if (g.bought) buzz(12); },
+          type: 'checkbox', id: 'gift-' + g.id, checked: g.bought,
+          onchange: (e) => {
+            g.bought = e.target.checked;
+            save();
+            syncProgress();
+            const b = $('#giftBudget');
+            if (b) b.textContent = giftBudgetText();
+            if (g.bought) buzz(12);
+          },
         }),
-        h('span', { class: 'box', 'aria-hidden': 'true' }),
-        h('span', { class: 'txt' }, g.name, g.max != null ? h('span', { class: 'sub-line', text: `max ${fmtMoney(g.max)}` }) : null)),
-      h('button', { class: 'iconbtn', type: 'button', 'aria-label': `Edit ${g.name}`, text: '✎', onclick: () => { giftEditId = g.id; render('gifts'); focusSel('#giftEditName'); } }),
+        h('span', { class: 'box', 'aria-hidden': 'true' }, icon('check')),
+        h('span', { class: 'txt' }, g.name, g.max != null ? h('span', { class: 'sub-line', text: `Up to ${fmtMoney(g.max)}` }) : null)),
+      h('button', { class: 'iconbtn', type: 'button', 'aria-label': `Edit ${g.name}`, onclick: () => { giftEditId = g.id; render('gifts'); focusSel('#giftEditName'); } }, icon('edit')),
       h('button', {
-        class: 'iconbtn del', type: 'button', 'aria-label': `Delete ${g.name}`, text: '🗑',
+        class: 'iconbtn del', type: 'button', 'aria-label': `Delete ${g.name}`,
         onclick: () => {
           const i = S.gifts.findIndex((x) => x.id === g.id);
           if (i < 0) return;
@@ -1029,24 +1129,22 @@
           save();
           render('gifts');
           focusSel('#giftName');
-          toast(`🗑️ Deleted “${clip(gone.name)}”`, () => { S.gifts.splice(Math.min(i, S.gifts.length), 0, gone); save(); render(current); });
+          toast(`Deleted “${clip(gone.name)}”.`, () => { S.gifts.splice(Math.min(i, S.gifts.length), 0, gone); save(); render(current); });
         },
-      }));
+      }, icon('trash')));
   }
 
   function renderGifts(v) {
-    const nameIn = h('input', { type: 'text', id: 'giftName', placeholder: 'e.g. Mum – loukoumi', maxlength: 80, autocomplete: 'off' });
-    const maxIn = h('input', { type: 'text', inputmode: 'decimal', placeholder: '10', autocomplete: 'off' });
+    const nameIn = h('input', { type: 'text', id: 'giftName', placeholder: 'e.g. Mum, loukoumi', maxlength: 80, autocomplete: 'off' });
+    const maxIn = h('input', { type: 'text', id: 'giftMax', inputmode: 'decimal', placeholder: '10', autocomplete: 'off' });
     const err = h('p', { class: 'err', role: 'alert' });
     fill(v,
-      h('h1', { class: 'view-title' }, '🎁 Gifts'),
-      h('section', { class: 'card stack', 'aria-label': 'Gift progress' },
-        h('div', { class: 'prog-line' },
-          h('strong', null, h('span', { 'data-count': 'gifts' }), ' bought'),
-          h('span', { class: 'big-pct', 'data-pct': 'gifts' })),
-        progressBar('gifts', 'Gifts bought', { thick: true }),
-        h('p', { class: 'small muted', id: 'giftBudget', style: null, text: giftBudgetText() })),
-      h('section', { class: 'card stack', 'aria-labelledby': 'giftAddH' },
+      h('h1', null, 'Gifts'),
+      S.gifts.length ? h('div', { class: 'overall' },
+        h('p', { class: 'overall-line' }, h('span', { class: 'big accent', 'data-tally': 'gifts' }), h('span', { class: 'muted', text: 'bought' })),
+        progressBar('gifts', 'Gifts bought'),
+        h('p', { class: 'hint', id: 'giftBudget', text: giftBudgetText() })) : null,
+      h('section', { class: 'sec', 'aria-labelledby': 'giftAddH' },
         h('h2', { id: 'giftAddH', text: 'Add a gift' }),
         h('form', {
           class: 'form-grid', novalidate: true,
@@ -1054,79 +1152,85 @@
             e.preventDefault();
             const name = nameIn.value.trim();
             const mx = maxIn.value.trim() ? parseMoney(maxIn.value) : null;
-            if (!name) { err.textContent = 'Who’s it for / what is it?'; nameIn.focus(); return; }
-            if (maxIn.value.trim() && mx == null) { err.textContent = 'Max should be an amount like 15 or 9,90.'; maxIn.focus(); return; }
+            if (!name) { err.textContent = 'Who is it for, or what is it?'; nameIn.focus(); return; }
+            if (maxIn.value.trim() && mx == null) { err.textContent = 'Enter a price like 15 or 9,90.'; maxIn.focus(); return; }
             S.gifts.push({ id: uid(), name: name.slice(0, 80), max: mx, bought: false });
             save();
             render('gifts');
             focusSel('#giftName');
           },
         },
-        h('label', { class: 'field' }, 'Name', nameIn),
-        h('label', { class: 'field' }, 'Max €', maxIn),
-        h('button', { class: 'btn full', type: 'submit', text: '＋ Add gift' }),
+        h('label', { class: 'field' }, 'Gift', nameIn),
+        h('label', { class: 'field' }, 'Max (€)', maxIn),
+        h('button', { class: 'btn full', type: 'submit' }, icon('plus'), 'Add gift'),
         h('div', { class: 'full' }, err))),
-      h('section', { class: 'card stack', 'aria-labelledby': 'giftListH' },
+      h('section', { class: 'sec', 'aria-labelledby': 'giftListH' },
         h('h2', { id: 'giftListH', text: 'Gift list' }),
         S.gifts.length
           ? h('ul', { class: 'items' }, S.gifts.map(giftRow))
-          : h('p', { class: 'empty', text: 'No gifts yet — who are you bringing something back for? 💝' })));
+          : h('p', { class: 'empty', text: 'Nothing yet. Who are you bringing something back for?' })));
   }
 
   /* =====================================================================
      Camera cheat-sheet (static)
      ===================================================================== */
   const CAMS = [
-    { emoji: '📸', name: 'Honor 200 Pro', role: 'Photos', tips: [
-      ['Flash off', ' — it flattens faces and bounces off glass.'],
-      ['Lower the exposure', ' a little: tap the subject, then drag the ☀️ slider down so bright lights don’t blow out.'],
+    { name: 'Honor 200 Pro', role: 'Photos', tips: [
+      ['Flash off.', 'It flattens faces and bounces off glass.'],
+      ['Lower the exposure.', 'Tap the subject, then drag the sun slider down a little so bright lights don’t blow out.'],
     ] },
-    { emoji: '🎬', name: 'iPhone 13 Pro on DJI Osmo Mobile 7', role: 'Video', tips: [
-      ['4K at 30 fps', ' — Settings › Camera › Record Video.'],
-      ['0.5×', ' for wide shots: streets, the waterfront, the whole group.'],
-      ['Slow, smooth pans', ' — let the Osmo do the work.'],
+    { name: 'iPhone 13 Pro on the DJI Osmo Mobile 7', role: 'Video', tips: [
+      ['4K at 30 fps.', 'Settings > Camera > Record Video.'],
+      ['0.5× for wide shots.', 'Streets, the waterfront, the whole group.'],
+      ['Pan slowly.', 'Let the Osmo do the work.'],
     ] },
-    { emoji: '📷', name: 'Nikon Coolpix S8100', role: 'Retro shots', tips: [
-      ['Outside the show', ' only — street scenes, friends, group photos.'],
-      ['Go for the vibe', ' — that nostalgic 2010s look is the whole point.'],
+    { name: 'Nikon Coolpix S8100', role: 'Retro shots', tips: [
+      ['Outside the show only.', 'Street scenes, friends, group photos.'],
+      ['Go for the look.', 'The 2010s colours are the point.'],
     ] },
-    { emoji: '💡', name: 'Projector flicker fix', role: 'Blackmagic Camera', tips: [
-      ['Shoot 25 fps', ' in Blackmagic Camera when filming projected screens.'],
-      ['Shutter 1/50 (180°)', ' matches Greece’s 50 Hz mains, which usually kills the flicker.'],
-      ['Still banding?', ' Try 1/100, or nudge the shutter until the bands stop.'],
+    { name: 'Projector flicker', role: 'Blackmagic Camera', tips: [
+      ['Shoot at 25 fps', 'when you film projected screens.'],
+      ['Shutter 1/50 (180°).', 'It matches Greece’s 50 Hz mains, which usually stops the flicker.'],
+      ['Still banding?', 'Try 1/100, or nudge the shutter until the bands stop.'],
     ] },
-    { emoji: '💻', name: 'Lenovo V15 G4', role: 'Edit · watch · code', tips: [
-      ['Copy, don’t move', ' clips off the iPhone (Lightning cable) — keep the originals until you’re home.'],
-      ['Edit light', ' — 4K is heavy for a budget laptop: use your editor’s proxy / optimized-media option or a 1080p timeline.'],
-      ['iPhone clips won’t play?', ' They’re HEVC. On Windows, get Microsoft’s HEVC Video Extensions before the trip — or set iPhone Settings › Camera › Formats › Most Compatible (bigger files).'],
-      ['Battery', ' — dim the screen and plug into the UGREEN while editing; rendering drains it fast.'],
-      ['Don’t hotspot downloads', ' over COSMOTE — movies, repos and dependencies come from home Wi-Fi.'],
+    { name: 'Lenovo V15 G4', role: 'Editing, films and coding', tips: [
+      ['Copy, don’t move.', 'Copy clips off the iPhone with the Lightning cable and keep the originals until you’re home.'],
+      ['Edit light.', '4K is heavy for this laptop. Use proxies or a 1080p timeline.'],
+      ['Clips won’t play?', 'They’re HEVC. Install Microsoft’s HEVC Video Extensions before the trip, or set the iPhone to Settings > Camera > Formats > Most Compatible (bigger files).'],
+      ['Save battery.', 'Dim the screen and plug into the UGREEN while you edit. Rendering drains it fast.'],
+      ['No hotspot downloads.', 'Get films, repos and dependencies on home Wi-Fi, not on COSMOTE data.'],
     ] },
+  ];
+  const WHO = [
+    ['Photos', 'Honor 200 Pro'],
+    ['Video', 'iPhone 13 Pro on the Osmo'],
+    ['Retro', 'Nikon, outside the show'],
+    ['Screens', 'Blackmagic Camera at 25 fps'],
+    ['Editing', 'Lenovo V15 G4 and the UGREEN'],
   ];
 
   function renderCamera(v) {
     fill(v,
-      h('h1', { class: 'view-title' }, '📷 Camera'),
-      h('section', { class: 'card stack', 'aria-labelledby': 'whoH' },
+      h('h1', null, 'Camera'),
+      h('section', { class: 'sec', 'aria-labelledby': 'whoH' },
         h('h2', { id: 'whoH', text: 'Who shoots what' }),
-        h('ul', { class: 'quick' },
-          h('li', null, h('b', null, 'Photos'), 'Honor 200 Pro'),
-          h('li', null, h('b', null, 'Video'), 'iPhone 13 Pro on Osmo'),
-          h('li', null, h('b', null, 'Retro'), 'Nikon (outside the show)'),
-          h('li', null, h('b', null, 'Screens'), 'Blackmagic Camera · 25 fps'),
-          h('li', null, h('b', null, 'Editing'), 'Lenovo V15 G4 + UGREEN'))),
-      CAMS.map((c) => h('section', { class: 'card cam', 'aria-label': c.name },
-        h('span', { class: 'cam-emoji', 'aria-hidden': 'true', text: c.emoji }),
-        h('span', { class: 'role', text: c.role }),
-        h('h2', { text: c.name }),
-        h('ul', null, c.tips.map(([b, rest]) => h('li', null, h('strong', null, b), rest))))));
+        h('dl', { class: 'pairs' }, WHO.map(([k, val]) => [h('dt', { text: k }), h('dd', { text: val })]))),
+      CAMS.map((c, i) => h('section', { class: 'sec', 'aria-labelledby': 'cam' + i },
+        h('h2', { id: 'cam' + i, text: c.name }),
+        h('p', { class: 'role', text: c.role }),
+        h('ul', { class: 'tips' }, c.tips.map(([lead, rest]) => h('li', null, h('strong', { text: lead }), ' ', rest))))));
   }
 
   /* =====================================================================
-     Settings: export / import / reset
+     Settings: install, backup, restore, preview, reset, about
      ===================================================================== */
   let swState = 'unsupported';
+  let swReg = null;
+  let installPrompt = null;
+  let lastUpdateCheck = 0;
   const exportJSON = () => JSON.stringify(Object.assign({ app: 'thessaloniki-trip', exportedAt: new Date().toISOString() }, S), null, 2);
+  const isStandalone = () => { try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   async function copyText(text, ta) {
     try {
@@ -1140,155 +1244,332 @@
     } catch (e) { return false; }
   }
 
-  function renderSettings(v) {
-    const json = exportJSON();
-    const out = h('textarea', { id: 'exportBox', readOnly: true, rows: 6, 'aria-label': 'Exported data (JSON)' });
-    out.value = json;
-    const inp = h('textarea', { id: 'importBox', rows: 6, placeholder: 'Paste exported JSON here…', 'aria-label': 'Data to import (JSON)', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off' });
-    const impErr = h('p', { class: 'err', role: 'alert' });
-    const swText = {
-      ready: '✅ Ready to work offline',
-      installing: '⏳ Preparing offline mode…',
-      error: '⚠️ Offline mode couldn’t start (open it once over https).',
-      unsupported: '⚠️ Offline mode needs https (or localhost).',
-    }[swState];
+  function downloadBackup() {
+    try {
+      const url = URL.createObjectURL(new Blob([exportJSON()], { type: 'application/json' }));
+      const a = h('a', { href: url, download: `thessaloniki-trip-backup-${dayKey(now())}.json`, hidden: true });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      toast('Backup file saved. Check your downloads.');
+    } catch (e) { toast('Couldn’t make the file. Use Copy backup instead.'); }
+  }
 
-    fill(v,
-      h('div', { class: 'row' },
-        h('h1', { class: 'view-title grow' }, '⚙️ Settings'),
-        h('a', { class: 'btn small ghost', href: '#home', text: '← Back' })),
-      h('section', { class: 'card stack', 'aria-labelledby': 'expH' },
-        h('h2', { id: 'expH', text: 'Export / backup' }),
-        h('p', { class: 'small muted', text: 'Copies everything (checklists, cash, gifts, timer) as JSON. Paste it into Notes to keep a backup.' }),
+  const readFile = (f) => (typeof f.text === 'function' ? f.text() : new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = reject;
+    r.readAsText(f);
+  }));
+
+  function installSection() {
+    let body;
+    if (isStandalone()) body = h('p', { text: 'Installed. It opens from your home screen and works offline.' });
+    else if (installPrompt) {
+      body = [h('p', { class: 'hint', text: 'Install it so it opens like an app and works offline.' }),
         h('button', {
-          class: 'btn block', type: 'button', text: '📋 Copy all data',
-          onclick: async () => { const ok = await copyText(exportJSON(), out); toast(ok ? '📋 Copied to clipboard' : 'Couldn’t copy — select the text below and copy it manually'); },
-        }),
-        out),
-      h('section', { class: 'card stack', 'aria-labelledby': 'impH' },
-        h('h2', { id: 'impH', text: 'Import' }),
-        h('p', { class: 'small muted', text: 'Replaces all current data with a backup.' }),
-        inp, impErr,
-        h('button', {
-          class: 'btn subtle block', type: 'button', text: '📥 Import data',
+          class: 'btn', type: 'button', id: 'installBtn',
           onclick: async () => {
-            impErr.textContent = '';
-            let parsed;
-            try { parsed = JSON.parse(inp.value); } catch (e) { impErr.textContent = 'That isn’t valid JSON — paste the whole export.'; inp.focus(); return; }
-            if (!isObj(parsed) || (parsed.app && parsed.app !== 'thessaloniki-trip') || !['groups', 'cash', 'gifts', 'meet'].some((k) => k in parsed)) {
-              impErr.textContent = 'This doesn’t look like a Thessaloniki Trip export.'; inp.focus(); return;
-            }
-            if (!(await confirmBox('Import backup?', 'This replaces everything currently in the app.', 'Import', true))) return;
-            S = normalize(parsed);
-            S.ui.offlineToast = true;
-            editMode = false; giftEditId = null; lastCashDel = null;
-            save();
-            toast('✅ Data imported');
+            const p = installPrompt;
+            installPrompt = null;
+            try { p.prompt(); await p.userChoice; } catch (e) { /* dismissed */ }
             render('settings');
           },
-        })),
-      h('section', { class: 'card stack', 'aria-labelledby': 'resetH' },
-        h('h2', { id: 'resetH', text: 'Reset' }),
-        h('p', { class: 'small muted', text: 'Back to the original checklists. Deletes cash log, gifts and timer.' }),
+        }, icon('phone'), 'Install app')];
+    } else if (isIOS()) {
+      body = h('ol', { class: 'steps' },
+        h('li', null, 'Open this page in Safari.'),
+        h('li', null, 'Tap the Share button.'),
+        h('li', null, 'Tap Add to Home Screen, then Add.'));
+    } else body = h('p', { class: 'hint', text: 'In Chrome, open the menu (the three dots) and tap Add to Home screen or Install app.' });
+    return h('section', { class: 'sec', 'aria-labelledby': 'installH' }, h('h2', { id: 'installH', text: 'Install' }), body);
+  }
+
+  function backupSection() {
+    const out = h('textarea', { id: 'exportBox', readOnly: true, rows: 4, 'aria-label': 'Backup as text', spellcheck: 'false' });
+    out.value = exportJSON();
+    return h('section', { class: 'sec', 'aria-labelledby': 'backupH' },
+      h('h2', { id: 'backupH', text: 'Backup' }),
+      h('p', { class: 'hint', text: 'Your ticks, cash log, gifts and timer. Save the file, or paste the text into Notes.' }),
+      h('div', { class: 'btn-row' },
         h('button', {
-          class: 'btn danger block', type: 'button', text: '🧹 Reset everything',
-          onclick: async () => {
-            if (!(await confirmBox('Reset everything?', 'All ticks, edits, purchases and gifts will be deleted. Tip: copy a backup first.', 'Reset', true))) return;
-            S = defaultState();
-            S.ui.offlineToast = true;
-            editMode = false; giftEditId = null; lastCashDel = null; meetPrefill = '';
-            releaseWake();
-            save();
-            toast('🧹 Reset done');
-            location.hash = '#home';
-          },
-        })),
-      h('section', { class: 'card stack', 'aria-labelledby': 'aboutH' },
-        h('h2', { id: 'aboutH', text: 'About' }),
-        h('ul', { class: 'quick small' },
-          h('li', null, h('b', null, 'Offline'), swText),
-          h('li', null, h('b', null, 'Storage'), storageOK ? '✅ Saved on this device only' : '⚠️ Not saving (private mode?)'),
-          h('li', null, h('b', null, 'Clock'), `Athens time ${niceDay(now())} ${hhmm(now())}${simOffset ? ' (preview)' : ''}`)),
-        h('p', { class: 'small muted', text: 'Preview trip mode: add ?now=2026-12-17T10:00 to the address. Nothing ever leaves your phone — no accounts, no tracking.' })));
+          class: 'btn grow', type: 'button', id: 'copyBackup',
+          onclick: async () => { const ok = await copyText(exportJSON(), out); toast(ok ? 'Backup copied.' : 'Couldn’t copy. Select the text below and copy it.'); },
+        }, icon('copy'), 'Copy backup'),
+        h('button', { class: 'btn quiet grow', type: 'button', id: 'saveBackup', onclick: downloadBackup }, icon('download'), 'Save file')),
+      out);
+  }
+
+  function restoreSection() {
+    const inp = h('textarea', { id: 'importBox', rows: 4, placeholder: 'Or paste a backup here', 'aria-label': 'Backup text to restore', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off' });
+    const err = h('p', { class: 'err', role: 'alert', id: 'importErr' });
+    async function restore(text) {
+      err.textContent = '';
+      let parsed;
+      try { parsed = JSON.parse(text); } catch (e) { err.textContent = 'That isn’t a backup. Paste all of it, starting with {.'; return; }
+      if (!isObj(parsed) || (parsed.app && parsed.app !== 'thessaloniki-trip') || !['groups', 'cash', 'gifts', 'meet'].some((k) => k in parsed)) {
+        err.textContent = 'That doesn’t look like a Thessaloniki Trip backup.';
+        return;
+      }
+      if (!(await confirmBox('Restore this backup?', 'It replaces everything in the app right now.', 'Restore', true))) return;
+      S = normalize(parsed);
+      S.ui.offlineToast = true;
+      editMode = false; giftEditId = null; lastCashDel = null; editStart = false; meetPrefill = null;
+      save();
+      updateMeet(now());
+      toast('Backup restored.');
+      render('settings');
+    }
+    const file = h('input', {
+      type: 'file', id: 'importFile', class: 'sr-only', accept: '.json,application/json,text/plain',
+      onchange: async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          if (f.size > 2e6) { err.textContent = 'That file is too big to be a backup.'; return; }
+          await restore(await readFile(f));
+        } catch (x) { err.textContent = 'Couldn’t read that file.'; } finally { e.target.value = ''; }
+      },
+    });
+    return h('section', { class: 'sec', 'aria-labelledby': 'restoreH' },
+      h('h2', { id: 'restoreH', text: 'Restore' }),
+      h('p', { class: 'hint', text: 'Replaces everything in the app with a backup.' }),
+      h('label', { class: 'btn quiet file-pick' }, icon('file'), 'Choose backup file', file),
+      inp, err,
+      h('button', { class: 'btn quiet', type: 'button', id: 'restoreBtn', onclick: () => restore(inp.value) }, 'Restore pasted backup'));
+  }
+
+  function previewSection() {
+    const links = [['2026-12-17T07:10', 'Trip morning, 07:10'], ['2026-12-17T10:30', 'On the trip, 10:30'], ['2026-12-17T16:30', 'After the trip, 16:30']];
+    return h('section', { class: 'sec', 'aria-labelledby': 'previewH' },
+      h('h2', { id: 'previewH', text: 'Preview trip day' }),
+      h('p', { class: 'hint', text: 'See what the app shows on 17 December. Nothing you change in a preview is saved.' }),
+      h('ul', { class: 'link-list' }, links.map(([q, label]) => h('li', null, h('a', { class: 'more', href: `?now=${q}` }, icon('eye'), label)))),
+      previewing ? h('a', { class: 'btn quiet', href: './' }, icon('close'), 'Exit preview') : null);
+  }
+
+  function resetSection() {
+    return h('section', { class: 'sec', 'aria-labelledby': 'resetH' },
+      h('h2', { id: 'resetH', text: 'Start over' }),
+      h('p', { class: 'hint', text: 'Brings back the original checklists and deletes your ticks, cash log, gifts and timer.' }),
+      h('button', {
+        class: 'btn danger', type: 'button', id: 'resetBtn',
+        onclick: async () => {
+          if (!(await confirmBox('Reset everything?', 'All ticks, edits, purchases and gifts will be deleted. Save a backup first if you might want them.', 'Reset', true))) return;
+          S = defaultState();
+          S.ui.offlineToast = true;
+          editMode = false; giftEditId = null; lastCashDel = null; editStart = false; meetPrefill = null;
+          releaseWake();
+          save();
+          updateMeet(now());
+          toast('Everything is reset.');
+          location.hash = '#home';
+        },
+      }, icon('reset'), 'Reset everything'));
+  }
+
+  function aboutSection() {
+    const swText = {
+      ready: 'Ready. Works without internet.',
+      installing: 'Getting ready…',
+      error: 'Not available. Open the app once over https.',
+      unsupported: 'Needs https (or localhost).',
+    }[swState];
+    const n = now();
+    return h('section', { class: 'sec', 'aria-labelledby': 'aboutH' },
+      h('h2', { id: 'aboutH', text: 'About' }),
+      h('dl', { class: 'pairs' },
+        h('dt', { text: 'Offline' }), h('dd', { text: swText }),
+        h('dt', { text: 'Storage' }), h('dd', { text: previewing ? 'Not saving during the preview.' : storageOK ? 'On this phone only.' : 'Not saving. Is this a private tab?' }),
+        h('dt', { text: 'Clock' }), h('dd', { text: `Athens, ${niceDay(n)} ${hhmm(n)}${previewing ? ' (preview)' : ''}` }),
+        h('dt', { text: 'Version' }), h('dd', { text: VERSION })),
+      h('p', { class: 'hint', text: 'Your data stays on this phone. Nothing is sent anywhere.' }),
+      h('p', { class: 'hint', text: 'Fonts: Fraunces and Atkinson Hyperlegible, both under the SIL Open Font License 1.1.' }));
+  }
+
+  function renderSettings(v) {
+    fill(v,
+      h('h1', null, 'Settings'),
+      installSection(),
+      backupSection(),
+      restoreSection(),
+      previewSection(),
+      resetSection(),
+      aboutSection());
   }
 
   /* =====================================================================
      Router + main loop
      ===================================================================== */
-  const VIEWS = ['home', 'checklist', 'cash', 'gifts', 'camera', 'settings'];
-  const TITLES = { home: '', checklist: 'Checklist', cash: 'Cash', gifts: 'Gifts', camera: 'Camera', settings: 'Settings' };
-  const renderers = { home: renderHome, checklist: renderChecklist, cash: renderCash, gifts: renderGifts, camera: renderCamera, settings: renderSettings };
-  let current = 'home';
+  const VIEWS = ['home', 'checklist', 'cash', 'gifts', 'camera', 'meet', 'settings'];
+  const TITLES = { home: '', checklist: 'Checklist', cash: 'Cash', gifts: 'Gifts', camera: 'Camera', meet: 'Meet-up', settings: 'Settings' };
+  const renderers = { home: renderHome, checklist: renderChecklist, cash: renderCash, gifts: renderGifts, camera: renderCamera, meet: renderMeet, settings: renderSettings };
+  let current = '';
 
+  /** Re-render a view; focus returns to the element with the same id if it was focused. */
   function render(name) {
     const v = document.getElementById('view-' + name);
     if (!v) return;
+    const ae = document.activeElement;
+    const keep = ae && ae !== document.body && v.contains(ae) && ae.id ? ae.id : '';
     renderers[name](v);
     syncProgress(v);
+    if (keep && (!document.activeElement || document.activeElement === document.body)) {
+      const el = document.getElementById(keep);
+      if (el) el.focus({ preventScroll: true });
+    }
+  }
+
+  function revealGroup(id) {
+    if (!ID_RE.test(id)) return false;
+    const sec = $(`#view-checklist [data-group="${id}"]`);
+    if (!sec) return false;
+    if (S.ui.collapsed[id]) setGroupOpen(id, true);
+    sec.scrollIntoView({ block: 'start' });
+    const t = document.getElementById('gt-' + id);
+    if (t) t.focus({ preventScroll: true });
+    return true;
   }
 
   function route(initial) {
-    let name = (location.hash || '').slice(1);
-    if (name === 'main') return; // skip-link
+    const [hashName, sub] = (location.hash || '').slice(1).split('/');
+    let name = hashName;
+    if (name === 'main') { if (!initial) return; name = 'home'; } // skip link
     if (!VIEWS.includes(name)) name = 'home';
     current = name;
-    for (const n of VIEWS) document.getElementById('view-' + n).hidden = n !== name;
+    for (const n of VIEWS) {
+      const v = document.getElementById('view-' + n);
+      v.hidden = n !== name;
+      if (n !== name && v.firstChild) v.replaceChildren(); // no stale views, no duplicate ids
+    }
     for (const a of $$('.tabbar a')) {
       if (a.dataset.tab === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     }
-    const sb = $('#settingsBtn');
-    if (name === 'settings') sb.setAttribute('aria-current', 'page'); else sb.removeAttribute('aria-current');
+    for (const [sel, view] of [['#settingsBtn', 'settings'], ['#meetBtn', 'meet']]) {
+      const b = $(sel);
+      if (name === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    }
+    if (name !== 'home') cd = null;
+    if (name !== 'meet') meetView = null;
     document.title = (TITLES[name] ? TITLES[name] + ' · ' : '') + 'Thessaloniki Trip';
     render(name);
     updateMeet(now());
+    if (name === 'checklist' && sub && revealGroup(sub)) return;
     if (!initial) {
       window.scrollTo(0, 0);
-      $('#main').focus({ preventScroll: true });
+      const h1 = $(`#view-${name} h1`);
+      if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }
     }
+  }
+
+  function updatePreviewBar(n) {
+    if (!previewing) return;
+    const t = $('#previewText');
+    const s = `Preview: ${niceDay(n)}, ${hhmm(n)}. Changes aren’t saved.`;
+    if (t && t.textContent !== s) t.textContent = s;
   }
 
   function tick() {
     const n = now();
     if (current === 'home' && !document.hidden) {
-      if (stage(n) + dayKey(n) !== homeKey) {
-        // don't wipe a half-typed form at a stage change; try again next second
-        const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && $('#view-home').contains(document.activeElement);
-        if (!typing) render('home');
-      } else updateCountdown(n);
+      if (stage(n) + dayKey(n) !== homeKey) render('home');
+      else updateCountdown(n);
     }
     updateMeet(n);
+    updatePreviewBar(n);
   }
   function loop() { tick(); setTimeout(loop, 1000 - (Date.now() % 1000) + 10); }
 
-  function init() {
-    $('.skip').addEventListener('click', (e) => { e.preventDefault(); $('#main').focus(); });
-    window.addEventListener('hashchange', () => route(false));
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') { tick(); requestWake(); }
+  function checkForUpdate() {
+    if (!swReg || Date.now() - lastUpdateCheck < 30 * 60e3) return;
+    lastUpdateCheck = Date.now();
+    swReg.update().catch(() => {});
+  }
+
+  function registerSW() {
+    if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) return;
+    swState = 'installing';
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloading) return; // first install: nothing to reload
+      toast('A new version is ready.', { label: 'Reload', icon: 'refresh', fn: () => { reloading = true; location.reload(); } });
     });
+    navigator.serviceWorker.register('sw.js').then((reg) => { swReg = reg; lastUpdateCheck = Date.now(); return navigator.serviceWorker.ready; }).then(() => {
+      swState = 'ready';
+      if (current === 'settings') render('settings');
+      if (!S.ui.offlineToast && !previewing) {
+        S.ui.offlineToast = true;
+        save();
+        toast('Saved for offline use. It works without internet now.');
+      }
+    }).catch(() => { swState = 'error'; if (current === 'settings') render('settings'); });
+  }
+
+  function init() {
+    $('.skip').addEventListener('click', (e) => {
+      e.preventDefault();
+      const h1 = $(`#view-${current} h1`);
+      if (h1) { h1.tabIndex = -1; h1.focus(); } else $('#main').focus();
+    });
+    window.addEventListener('hashchange', () => route(false));
+    window.addEventListener('resize', () => { if (current === 'checklist' && editMode) fitAll($('#view-checklist')); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') { tick(); requestWake(); checkForUpdate(); }
+    });
+
+    // Tapping the tab (or button) you are already on scrolls back to the top.
+    for (const a of $$('.tabbar a, .brand, .top-btn')) {
+      a.addEventListener('click', (e) => {
+        const target = (a.getAttribute('href') || '').slice(1);
+        if (target === ((location.hash || '#home').slice(1))) { e.preventDefault(); window.scrollTo(0, 0); }
+      });
+    }
+
+    const t = $('#toast');
+    t.addEventListener('pointerenter', holdToast);
+    t.addEventListener('pointerleave', releaseToast);
+    t.addEventListener('focusin', holdToast);
+    t.addEventListener('focusout', releaseToast);
+
     // iOS only allows sound after a user gesture: unlock on the first tap if a timer is running.
     const unlockOnce = () => { if (S.meet) { unlockAudio(); document.removeEventListener('pointerdown', unlockOnce, true); } };
     document.addEventListener('pointerdown', unlockOnce, true);
 
+    // Keep two open copies of the app in step.
+    window.addEventListener('storage', (e) => {
+      if (e.key !== KEY || previewing) return;
+      S = load();
+      render(current);
+      updateMeet(now());
+    });
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      installPrompt = e;
+      if (current === 'settings') render('settings');
+    });
+    window.addEventListener('appinstalled', () => {
+      installPrompt = null;
+      if (current === 'settings') render('settings');
+      toast('Installed. It’s on your home screen now.');
+    });
+
+    if (previewing) {
+      const bar = $('#previewBar');
+      bar.replaceChildren(h('span', { id: 'previewText' }), h('a', { class: 'btn small quiet', href: './' }, 'Exit preview'));
+      bar.hidden = false;
+      updatePreviewBar(now());
+    }
+
     route(true);
     loop();
     if (S.meet) requestWake();
-
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-      swState = 'installing';
-      navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
-        swState = 'ready';
-        if (current === 'settings') render('settings');
-        if (!S.ui.offlineToast) {
-          S.ui.offlineToast = true;
-          save();
-          toast('✅ Saved for offline use — works without internet now');
-        }
-      }).catch(() => { swState = 'error'; if (current === 'settings') render('settings'); });
-    }
+    registerSW();
 
     // Test/debug hook (harmless): lets automated tests read state.
-    window.__trip = { get state() { return S; }, parseMoney, fmtMoney, now, stage };
+    window.__trip = { get state() { return S; }, parseMoney, fmtMoney, now, stage, previewing };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
