@@ -3,7 +3,7 @@
   'use strict';
 
   const KEY = 'thessaloniki-trip:v1';
-  const SCHEMA = 1;
+  const SCHEMA = 2;
   const TZ = 'Europe/Athens';
 
   /* =====================================================================
@@ -90,10 +90,29 @@
   /* =====================================================================
      State + storage (one versioned key, everything wrapped in try/catch)
      ===================================================================== */
+  /** Items added in schema v2 (laptop + UGREEN power bank). Stable ids so
+      existing v1 data gets them once, and a deliberate delete stays deleted. */
+  const V2_ITEMS = [
+    ['montue', 'v2-ugreen-get', 'Get the UGREEN 48,000 mAh power bank + charge it fully (takes hours)'],
+    ['montue', 'v2-usbc-test', 'Test: does the Lenovo charge from the UGREEN over USB-C?'],
+    ['montue', 'v2-bus-media', 'Download movies/shows/music for the bus (offline)'],
+    ['montue', 'v2-code-offline', 'Pull code projects + install dependencies on home Wi-Fi'],
+    ['wed', 'v2-laptop-charge', 'Charge the Lenovo to 100% + top up the UGREEN'],
+    ['pack-tech', 'v2-laptop', 'Lenovo V15 G4 laptop'],
+    ['pack-tech', 'v2-ugreen', 'UGREEN 48,000 mAh power bank + 100 W USB-C to USB-C cable'],
+  ];
+  function addV2Items(groups) {
+    for (const [gid, id, text] of V2_ITEMS) {
+      const g = groups.find((x) => x.id === gid);
+      if (g && !g.items.some((it) => it.id === id)) g.items.push({ id, text, done: false });
+    }
+    return groups;
+  }
+
   function defaultGroups() {
     const mk = (id, emoji, title, sub, days, items) =>
       ({ id, emoji, title, sub, days, items: items.map((text) => ({ id: uid(), text, done: false })) });
-    return [
+    return addV2Items([
       mk('sun', '🛠️', 'Sunday', '13 Dec', ['2026-12-13', '2026-12-13'], [
         'Free 10+ GB on iPhone (offload to NAS)',
         'Install DJI Mimo, Blackmagic Camera, Skroutz',
@@ -138,7 +157,7 @@
         'Tissues / sanitiser',
         'Foldable tote bag',
       ]),
-    ];
+    ]);
   }
 
   function defaultState() {
@@ -180,7 +199,7 @@
         }).filter(Boolean);
         return { id: id(g.id), emoji: str(g.emoji, 16), title: str(g.title, 60) || 'List', sub: str(g.sub, 40), days, items };
       }).filter(Boolean);
-      if (groups.length) out.groups = groups;
+      if (groups.length) out.groups = (typeof raw.v === 'number' ? raw.v : 1) < 2 ? addV2Items(groups) : groups;
     }
 
     if (isObj(raw.cash)) {
@@ -1076,6 +1095,13 @@
       ['Shutter 1/50 (180°)', ' matches Greece’s 50 Hz mains, which usually kills the flicker.'],
       ['Still banding?', ' Try 1/100, or nudge the shutter until the bands stop.'],
     ] },
+    { emoji: '💻', name: 'Lenovo V15 G4', role: 'Edit · watch · code', tips: [
+      ['Copy, don’t move', ' clips off the iPhone (Lightning cable) — keep the originals until you’re home.'],
+      ['Edit light', ' — 4K is heavy for a budget laptop: use your editor’s proxy / optimized-media option or a 1080p timeline.'],
+      ['iPhone clips won’t play?', ' They’re HEVC. On Windows, get Microsoft’s HEVC Video Extensions before the trip — or set iPhone Settings › Camera › Formats › Most Compatible (bigger files).'],
+      ['Battery', ' — dim the screen and plug into the UGREEN while editing; rendering drains it fast.'],
+      ['Don’t hotspot downloads', ' over COSMOTE — movies, repos and dependencies come from home Wi-Fi.'],
+    ] },
   ];
 
   function renderCamera(v) {
@@ -1087,7 +1113,8 @@
           h('li', null, h('b', null, 'Photos'), 'Honor 200 Pro'),
           h('li', null, h('b', null, 'Video'), 'iPhone 13 Pro on Osmo'),
           h('li', null, h('b', null, 'Retro'), 'Nikon (outside the show)'),
-          h('li', null, h('b', null, 'Screens'), 'Blackmagic Camera · 25 fps'))),
+          h('li', null, h('b', null, 'Screens'), 'Blackmagic Camera · 25 fps'),
+          h('li', null, h('b', null, 'Editing'), 'Lenovo V15 G4 + UGREEN'))),
       CAMS.map((c) => h('section', { class: 'card cam', 'aria-label': c.name },
         h('span', { class: 'cam-emoji', 'aria-hidden': 'true', text: c.emoji }),
         h('span', { class: 'role', text: c.role }),
