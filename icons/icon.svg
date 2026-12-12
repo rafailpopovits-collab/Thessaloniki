@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="72%" cy="18%" r="95%">
+      <stop offset="0" stop-color="#2a47b8"/>
+      <stop offset=".45" stop-color="#10195a"/>
+      <stop offset="1" stop-color="#060a24"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe7a6"/>
+      <stop offset="1" stop-color="#f0b93a"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M256 80 A176 176 0 1 1 80 256" stroke="#6f9bff" stroke-width="14" opacity=".38"/>
+    <path d="M100 196 A170 170 0 0 1 196 100" stroke="#9db8ff" stroke-width="8" opacity=".3"/>
+    <path d="M432 256 A176 176 0 0 1 376 384" stroke="#f4c95d" stroke-width="6" opacity=".45"/>
+  </g>
+  <circle cx="256" cy="256" r="150" fill="#f4c95d" opacity=".08"/>
+  <ellipse cx="256" cy="256" rx="94" ry="126" fill="none" stroke="url(#gold)" stroke-width="32"/>
+  <rect x="196" y="241" width="120" height="30" rx="15" fill="url(#gold)"/>
+  <g fill="#ffe29a">
+    <path transform="translate(150 140) scale(2.2)" d="M0-7L1.8-1.8 7 0 1.8 1.8 0 7-1.8 1.8-7 0-1.8-1.8Z"/>
+    <path transform="translate(372 150) scale(1.5)" d="M0-7L1.8-1.8 7 0 1.8 1.8 0 7-1.8 1.8-7 0-1.8-1.8Z"/>
+    <path transform="translate(388 372) scale(1.8)" d="M0-7L1.8-1.8 7 0 1.8 1.8 0 7-1.8 1.8-7 0-1.8-1.8Z"/>
+    <circle cx="128" cy="372" r="5"/>
+    <circle cx="300" cy="110" r="4"/>
+  </g>
+</svg>

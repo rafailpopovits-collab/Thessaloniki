@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Thessaloniki Trip</title>
+  <meta name="description" content="Offline-first companion for the Thessaloniki school trip: countdown, checklists, cash, gifts and camera tips.">
+  <meta name="theme-color" content="#0a1030">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; object-src 'none'">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Thessaloniki">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="Thessaloniki Trip, home">
+      <span class="brand-mark" aria-hidden="true">Θ</span>
+      <span class="brand-name">Thessaloniki <em>Trip</em></span>
+    </a>
+    <a class="meet-chip" id="meetChip" href="#home" hidden></a>
+    <a class="icon-btn" id="settingsBtn" href="#settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.4 2.8a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1L11 21h4l.4-2.8a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+    </a>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="view" id="view-home" data-view="home" aria-label="Home"></section>
+    <section class="view" id="view-checklist" data-view="checklist" aria-label="Checklist" hidden></section>
+    <section class="view" id="view-cash" data-view="cash" aria-label="Cash" hidden></section>
+    <section class="view" id="view-gifts" data-view="gifts" aria-label="Gifts" hidden></section>
+    <section class="view" id="view-camera" data-view="camera" aria-label="Camera" hidden></section>
+    <section class="view" id="view-settings" data-view="settings" aria-label="Settings" hidden></section>
+    <noscript><p class="card">This app needs JavaScript turned on.</p></noscript>
+  </main>
+
+  <nav class="tabbar" aria-label="Main">
+    <a href="#home" data-tab="home"><span class="ti" aria-hidden="true">🏠</span><span class="tl">Home</span></a>
+    <a href="#checklist" data-tab="checklist"><span class="ti" aria-hidden="true">✅</span><span class="tl">Checklist</span></a>
+    <a href="#cash" data-tab="cash"><span class="ti" aria-hidden="true">💶</span><span class="tl">Cash</span></a>
+    <a href="#gifts" data-tab="gifts"><span class="ti" aria-hidden="true">🎁</span><span class="tl">Gifts</span></a>
+    <a href="#camera" data-tab="camera"><span class="ti" aria-hidden="true">📷</span><span class="tl">Camera</span></a>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <dialog class="dlg" id="dlg" aria-labelledby="dlgTitle" aria-describedby="dlgBody">
+    <form method="dialog">
+      <h2 id="dlgTitle"></h2>
+      <p id="dlgBody"></p>
+      <div class="row end">
+        <button class="btn ghost" value="cancel" type="submit">Cancel</button>
+        <button class="btn" id="dlgOk" value="ok" type="submit">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
