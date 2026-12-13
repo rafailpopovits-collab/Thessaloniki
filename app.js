@@ -4,7 +4,7 @@
 
   const KEY = 'thessaloniki-trip:v1';
   const SCHEMA = 3;
-  const VERSION = '8';
+  const VERSION = '9';
   const TZ = 'Europe/Athens';
 
   /* =====================================================================
@@ -1391,6 +1391,7 @@
     { name: 'Honor 200 Pro', role: 'Photos', tips: [
       ['Flash off.', 'It flattens faces and bounces off glass.'],
       ['Lower the exposure.', 'Tap the subject, then drag the sun slider down a little so bright lights don’t blow out.'],
+      ['Calls and maps.', 'Use this phone, so the iPhone can film.'],
     ] },
     { name: 'iPhone 13 Pro on the DJI Osmo Mobile 7', role: 'Video', tips: [
       ['4K at 30 fps.', 'Settings > Camera > Record Video.'],
@@ -1413,6 +1414,22 @@
       ['Save battery.', 'Dim the screen and plug into the UGREEN while you edit. Rendering drains it fast.'],
       ['No hotspot downloads.', 'Get films, repos and dependencies on home Wi-Fi, not on COSMOTE data.'],
     ] },
+    { name: 'DJI Osmo Mobile 7', role: 'Steady shots', tips: [
+      ['Pair it at home.', 'Test a 360° pan in a dark room.'],
+    ] },
+    { name: 'Apple Watch', role: 'Meet-ups', tips: [
+      ['Set an alarm', '15 minutes before each meet-up.'],
+    ] },
+    { name: 'Earbuds', role: 'Bus ride', tips: [
+      ['Download first.', 'Films, shows and music, on home Wi-Fi.'],
+    ] },
+    { name: 'UGREEN 48,000 mAh', role: 'Power', tips: [
+      ['Charge it early.', 'A full charge takes hours.'],
+      ['Cables.', 'USB-C to USB-C (100 W) for the laptop, Lightning for the iPhone.'],
+    ] },
+    { name: 'MacBook Pro M1 and NAS', role: 'At home', tips: [
+      ['Copy, then back up.', 'Check the copies open before you delete anything.'],
+    ] },
   ];
   const WHO = [
     ['Photos', 'Honor 200 Pro'],
@@ -1420,13 +1437,6 @@
     ['Retro', 'Nikon, outside the show'],
     ['Screens', 'Blackmagic Camera at 25 fps'],
     ['Editing', 'Lenovo V15 G4 and the UGREEN'],
-    ['Steady shots', 'DJI Osmo Mobile 7 and clamp'],
-    ['Meet-ups', 'Apple Watch: time and alarms'],
-    ['Calls, maps', 'Honor 200 Pro, so the iPhone can film'],
-    ['Bus ride', 'Earbuds, films and music saved offline'],
-    ['Power', 'UGREEN 48,000 mAh power bank'],
-    ['Cables', 'USB-C to USB-C (100 W) and Lightning'],
-    ['At home', 'MacBook Pro M1 and NAS: copy and back up'],
   ];
 
   function shotSection() {
@@ -1441,10 +1451,10 @@
   function renderDevices(v) {
     fill(v,
       h('h1', null, 'Devices'),
-      h('section', { class: 'sec', 'aria-labelledby': 'whoH' },
-        h('h2', { id: 'whoH', text: 'What does what' }),
-        h('dl', { class: 'pairs' }, WHO.map(([k, val]) => [h('dt', { text: k }), h('dd', { text: val })]))),
       shotSection(),
+      h('section', { class: 'sec', 'aria-labelledby': 'whoH' },
+        h('h2', { id: 'whoH', text: 'Who shoots what' }),
+        h('dl', { class: 'pairs' }, WHO.map(([k, val]) => [h('dt', { text: k }), h('dd', { text: val })]))),
       CAMS.map((c, i) => h('section', { class: 'sec', 'aria-labelledby': 'cam' + i },
         h('h2', { id: 'cam' + i, text: c.name }),
         h('p', { class: 'role', text: c.role }),
