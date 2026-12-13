@@ -4,7 +4,7 @@
 
   const KEY = 'thessaloniki-trip:v1';
   const SCHEMA = 3;
-  const VERSION = '7';
+  const VERSION = '8';
   const TZ = 'Europe/Athens';
 
   /* =====================================================================
@@ -1385,7 +1385,7 @@
   }
 
   /* =====================================================================
-     Camera cheat-sheet (static)
+     Devices: who does what, plus camera tips (static)
      ===================================================================== */
   const CAMS = [
     { name: 'Honor 200 Pro', role: 'Photos', tips: [
@@ -1420,6 +1420,13 @@
     ['Retro', 'Nikon, outside the show'],
     ['Screens', 'Blackmagic Camera at 25 fps'],
     ['Editing', 'Lenovo V15 G4 and the UGREEN'],
+    ['Steady shots', 'DJI Osmo Mobile 7 and clamp'],
+    ['Meet-ups', 'Apple Watch: time and alarms'],
+    ['Calls, maps', 'Honor 200 Pro, so the iPhone can film'],
+    ['Bus ride', 'Earbuds, films and music saved offline'],
+    ['Power', 'UGREEN 48,000 mAh power bank'],
+    ['Cables', 'USB-C to USB-C (100 W) and Lightning'],
+    ['At home', 'MacBook Pro M1 and NAS: copy and back up'],
   ];
 
   function shotSection() {
@@ -1431,13 +1438,13 @@
       h('a', { class: 'more', href: '#checklist/shots' }, 'Edit in Checklist'));
   }
 
-  function renderCamera(v) {
+  function renderDevices(v) {
     fill(v,
-      h('h1', null, 'Camera'),
-      shotSection(),
+      h('h1', null, 'Devices'),
       h('section', { class: 'sec', 'aria-labelledby': 'whoH' },
-        h('h2', { id: 'whoH', text: 'Who shoots what' }),
+        h('h2', { id: 'whoH', text: 'What does what' }),
         h('dl', { class: 'pairs' }, WHO.map(([k, val]) => [h('dt', { text: k }), h('dd', { text: val })]))),
+      shotSection(),
       CAMS.map((c, i) => h('section', { class: 'sec', 'aria-labelledby': 'cam' + i },
         h('h2', { id: 'cam' + i, text: c.name }),
         h('p', { class: 'role', text: c.role }),
@@ -1636,9 +1643,9 @@
   /* =====================================================================
      Router + main loop
      ===================================================================== */
-  const VIEWS = ['home', 'checklist', 'cash', 'gifts', 'camera', 'meet', 'settings'];
-  const TITLES = { home: '', checklist: 'Checklist', cash: 'Cash', gifts: 'Gifts', camera: 'Camera', meet: 'Meet-up', settings: 'Settings' };
-  const renderers = { home: renderHome, checklist: renderChecklist, cash: renderCash, gifts: renderGifts, camera: renderCamera, meet: renderMeet, settings: renderSettings };
+  const VIEWS = ['home', 'checklist', 'cash', 'gifts', 'devices', 'meet', 'settings'];
+  const TITLES = { home: '', checklist: 'Checklist', cash: 'Cash', gifts: 'Gifts', devices: 'Devices', meet: 'Meet-up', settings: 'Settings' };
+  const renderers = { home: renderHome, checklist: renderChecklist, cash: renderCash, gifts: renderGifts, devices: renderDevices, meet: renderMeet, settings: renderSettings };
   let current = '';
 
   /** Re-render a view; focus returns to the element with the same id if it was focused. */

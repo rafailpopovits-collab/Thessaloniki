@@ -1,6 +1,6 @@
 /* Thessaloniki Trip service worker: precache the whole app, then serve cache-first
    and refresh in the background (stale-while-revalidate). Same-origin GETs only. */
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE = `thessaloniki-trip-${VERSION}`;
 const ASSETS = [
   './',

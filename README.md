@@ -9,7 +9,7 @@ Plain HTML, CSS and vanilla JS. No frameworks, no build step, and no network req
 - **Checklist**: seven lists (Sunday, Mon–Tue, Wednesday night, Thursday morning, and three packing lists). Each has its own progress, plus an overall %. Tap *Edit* to rename, reorder, delete or add items.
 - **Cash**: set your starting cash and log purchases (`3,50` and `3.50` both work). Delete has an undo. *Cash left* turns red if you go over.
 - **Gifts**: who it's for, a max price, a bought toggle, an x-of-y tally and a budget line.
-- **Camera**: which device shoots what, and the settings to use.
+- **Devices**: what each device is for, the shot list and camera settings.
 - **Meet-up** (clock button, top right): pick a time, or tap 15/30/45 min or 1 hour. It turns orange at 15 minutes and red at 5, with a beep, a buzz and a notification at 15, 5 and 0. Anything a phone doesn't support is skipped. The top-bar button shows the time left on every screen.
 - **Settings** (sliders button, top right): install help, backup (copy or save a file), restore (paste or choose a file), trip-day preview, reset, about.
 
