@@ -333,7 +333,7 @@ main {
 
 /* ---------- Fields ---------- */
 .field, .field-label { display: grid; gap: 8px; font-size: 15px; font-weight: 700; color: var(--ink-2); }
-input[type="text"], input[type="time"], textarea {
+input[type="text"], input[type="tel"], input[type="time"], textarea {
   display: block; width: 100%; min-height: var(--tap); padding: 12px 12px;
   font-size: 16px; /* 16px stops iOS zooming in on focus */
   font-weight: 400; /* inputs sit inside bold labels; keep typed text regular */
@@ -352,6 +352,10 @@ textarea { min-height: 96px; resize: vertical; font-size: 14px; line-height: 1.4
 .err:empty { display: none; }
 .form-grid { display: grid; grid-template-columns: 1fr 112px; gap: 12px; align-items: end; }
 .form-grid .full { grid-column: 1 / -1; }
+.form-grid.even { grid-template-columns: 1fr 1fr; }
+.form-grid input[type="time"] { font-family: var(--sans); font-size: 16px; font-weight: 400; }
+.log li.past { color: var(--ink-3); }
+a.btn[href^="tel:"] { flex: none; }
 .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .quick .btn { padding: 8px 4px; }
 .notify { display: grid; gap: 12px; justify-items: start; }

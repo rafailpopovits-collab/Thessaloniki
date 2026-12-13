@@ -17,6 +17,7 @@ All data stays in `localStorage` under one key, `thessaloniki-trip:v1`.
 
 ## Design rules
 - Type: **Fraunces** for headings and digits, **Atkinson Hyperlegible** for everything else.
+- Day plan, bus spot, phone numbers and shot list are all kept on the phone. The repo is public, so never put real numbers in the code.
 - Themes: six flat palettes, picked in Settings (`theme.js` + the `[data-theme]` blocks in `style.css`), saved on the phone and not part of the backup.
 - Colour: the default is flat colours from *The Starry Night*: ground `#14213d`, ink `#f4ecd8`, accent `#e9b949` (at most one gold thing per screen), support `#3d6b8f`.
   - Tints of these colours are used for dividers and secondary text.

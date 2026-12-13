@@ -3,8 +3,8 @@
   'use strict';
 
   const KEY = 'thessaloniki-trip:v1';
-  const SCHEMA = 2;
-  const VERSION = '6';
+  const SCHEMA = 3;
+  const VERSION = '7';
   const TZ = 'Europe/Athens';
 
   /* =====================================================================
@@ -114,10 +114,26 @@
     return groups;
   }
 
+  /** Lists added in schema v3. They stay out of the "ready for the trip" total. */
+  const EXTRA_GROUPS = new Set(['shots', 'after']);
+  const V3_GROUPS = [
+    ['shots', 'Shot list', 'Clips to film', null, ['The bus ride', 'White Tower', 'Waterfront walk', 'Aristotelous Square', 'Street food close-up', 'Group shot']],
+    ['after', 'After the trip', '18 Dec', ['2026-12-18', '2026-12-18'], ['Copy iPhone and Nikon footage to the laptop or NAS', 'Back it up a second time', 'Check the copies open, then free space on the phone', 'Send friends their photos', 'Give out the gifts']],
+  ];
+  function addV3Groups(groups) {
+    for (const [id, title, sub, days, items] of V3_GROUPS) {
+      if (groups.some((g) => g.id === id)) continue;
+      groups.push({ id, title, sub, days, items: items.map((text) => ({ id: uid(), text, done: false })) });
+    }
+    return groups;
+  }
+  const defaultPlan = () => [['07:30', 'Be at school'], ['08:00', 'Bus leaves'], ['14:00', 'Back at school']]
+    .map(([time, what]) => ({ id: uid(), time, what }));
+
   function defaultGroups() {
     const mk = (id, title, sub, days, items) =>
       ({ id, title, sub, days, items: items.map((text) => ({ id: uid(), text, done: false })) });
-    return addV2Items([
+    return addV3Groups(addV2Items([
       mk('sun', 'Sunday', '13 Dec', ['2026-12-13', '2026-12-13'], [
         'Free 10+ GB on iPhone (offload to NAS)',
         'Install DJI Mimo, Blackmagic Camera, Skroutz',
@@ -162,7 +178,7 @@
         'Tissues / sanitiser',
         'Foldable tote bag',
       ]),
-    ]);
+    ]));
   }
 
   function defaultState() {
@@ -172,6 +188,9 @@
       cash: { start: null, log: [] },
       gifts: [],
       meet: null,
+      plan: defaultPlan(),
+      contacts: [],
+      bus: null,
       ui: { collapsed: {}, alerts: true, offlineToast: false },
     };
   }
@@ -181,6 +200,12 @@
   const isCents = (v) => Number.isInteger(v) && v >= 0 && v <= 1e9;
   const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
   const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
+  const isTime = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+  /** Digits, spaces and a leading +; empty when it can't be a phone number. */
+  function cleanPhone(v) {
+    const s = str(v, 24).replace(/[^\d+ ]/g, '').replace(/(?!^)\+/g, '').trim();
+    return s.replace(/\D/g, '').length >= 3 ? s : '';
+  }
 
   /** Coerce anything (old versions, imports, hand-edited JSON) into a valid state. */
   function normalize(raw) {
@@ -205,7 +230,12 @@
         }).filter(Boolean);
         return { id: id(g.id), title: str(g.title, 60) || 'List', sub: str(g.sub, 40), days, items };
       }).filter(Boolean);
-      if (groups.length) out.groups = (typeof raw.v === 'number' ? raw.v : 1) < 2 ? addV2Items(groups) : groups;
+      const ver = typeof raw.v === 'number' ? raw.v : 1;
+      if (groups.length) {
+        if (ver < 2) addV2Items(groups);
+        if (ver < 3) addV3Groups(groups);
+        out.groups = groups;
+      }
     }
 
     if (isObj(raw.cash)) {
@@ -229,6 +259,19 @@
         time: raw.meet.time, date: raw.meet.date, place: str(raw.meet.place, 60),
         fired: { m15: f.m15 === true, m5: f.m5 === true, m0: f.m0 === true },
       };
+    }
+
+    if (Array.isArray(raw.plan)) {
+      out.plan = raw.plan.slice(0, 100).map((p) => (isObj(p) && isTime(p.time) && str(p.what, 80)
+        ? { id: id(p.id), time: p.time, what: str(p.what, 80) } : null)).filter(Boolean);
+    }
+    if (Array.isArray(raw.contacts)) {
+      out.contacts = raw.contacts.slice(0, 50).map((c) => (isObj(c) && str(c.name, 40) && cleanPhone(c.phone)
+        ? { id: id(c.id), name: str(c.name, 40), phone: cleanPhone(c.phone) } : null)).filter(Boolean);
+    }
+    const b = raw.bus;
+    if (isObj(b) && Number.isFinite(b.lat) && Number.isFinite(b.lon) && Math.abs(b.lat) <= 90 && Math.abs(b.lon) <= 180) {
+      out.bus = { lat: b.lat, lon: b.lon, acc: Number.isFinite(b.acc) ? b.acc : 0, t: Number.isFinite(b.t) ? b.t : 0, note: str(b.note, 60) };
     }
 
     if (isObj(raw.ui)) {
@@ -389,7 +432,7 @@
   /* ----- Progress ----- */
   const stats = (done, total) => ({ done, total, pct: total ? Math.round((done / total) * 100) : 0 });
   function statsFor(key) {
-    if (key === 'all') { const all = S.groups.flatMap((g) => g.items); return stats(all.filter((i) => i.done).length, all.length); }
+    if (key === 'all') { const all = S.groups.filter((g) => !EXTRA_GROUPS.has(g.id)).flatMap((g) => g.items); return stats(all.filter((i) => i.done).length, all.length); }
     if (key === 'gifts') return stats(S.gifts.filter((g) => g.bought).length, S.gifts.length);
     if (key.startsWith('g:')) {
       const g = S.groups.find((x) => x.id === key.slice(2));
@@ -441,7 +484,7 @@
           syncProgress();
           if (!it.done) return;
           buzz(12);
-          if (allDone()) toast('Everything is ticked. You’re ready for Thessaloniki.');
+          if (!EXTRA_GROUPS.has(g.id) && allDone()) toast('Everything is ticked. You’re ready for Thessaloniki.');
           else if (g.items.every((x) => x.done)) toast(`${g.title}: all done.`);
         },
       }),
@@ -643,7 +686,9 @@
   function todaySection(n, st) {
     const t = dayKey(n);
     const over = st === 'done'; // after the trip no list is "today", not even Thursday's
-    const todays = over ? [] : S.groups.filter((g) => g.days && g.days[0] <= t && t <= g.days[1]);
+    const todays = over
+      ? S.groups.filter((g) => g.id === 'after' && t <= '2026-12-18')
+      : S.groups.filter((g) => g.days && g.days[0] <= t && t <= g.days[1]);
     const next = over ? null : nextGroupAfter(t);
     const groups = todays.length ? todays : next ? [next] : [];
     const upcoming = !todays.length && !!next;
@@ -670,8 +715,181 @@
 
   function renderHome(v) {
     const n = now(), st = stage(n);
-    homeKey = st + dayKey(n);
-    fill(v, countdownSection(st), todaySection(n, st));
+    homeKey = homeStamp(n);
+    const onTrip = dayKey(n) === TRIP_KEY && st !== 'done';
+    const today = todaySection(n, st);
+    fill(v, countdownSection(st), onTrip ? [planSection(), today] : [today, planSection()],
+      h('a', { class: 'more', href: '#meet' }, 'Find the bus and important numbers'));
+  }
+
+  /* =====================================================================
+     Day plan (Home)
+     ===================================================================== */
+  const TRIP_KEY = '2026-12-17';
+  let planEdit = false;
+
+  const sortedPlan = () => [...S.plan].sort((a, b) => a.time.localeCompare(b.time));
+  const nextPlan = (n) => (dayKey(n) === TRIP_KEY ? sortedPlan().find((p) => p.time >= hhmm(n)) || null : null);
+  const homeStamp = (n) => stage(n) + dayKey(n) + (nextPlan(n) ? nextPlan(n).id : '');
+  /** Swap one section in place, so the rest of the screen keeps what was typed into it. */
+  function redraw(id, build, focus) {
+    const old = document.getElementById(id);
+    if (old) old.replaceWith(build());
+    if (focus) focusSel(focus);
+  }
+
+  function planSection() {
+    const n = now(), next = nextPlan(n), onDay = dayKey(n) === TRIP_KEY;
+    const again = (focus) => redraw('planSec', planSection, focus);
+    const rows = sortedPlan().map((p) => h('li', { class: onDay && p.time < hhmm(n) ? 'past' : null },
+      h('span', { class: 'amt', text: p.time }),
+      h('span', { class: 'what', text: p.what }),
+      next && next.id === p.id ? h('span', { class: 'meta', text: 'Next' }) : null,
+      planEdit ? h('button', {
+        class: 'iconbtn del', type: 'button', 'aria-label': `Delete ${p.time} ${p.what}`,
+        onclick: () => {
+          S.plan = S.plan.filter((x) => x.id !== p.id);
+          save(); again('#planEditBtn');
+          toast(`Deleted “${clip(p.what)}”.`, () => { S.plan.push(p); save(); again(); });
+        },
+      }, icon('trash')) : null));
+    let form = null;
+    if (planEdit) {
+      const what = h('input', { type: 'text', id: 'planWhat', maxlength: 80, placeholder: 'e.g. Lunch at Modiano', autocomplete: 'off' });
+      const time = h('input', { type: 'time', id: 'planTime' });
+      const err = h('p', { class: 'err', role: 'alert' });
+      form = h('form', {
+        class: 'form-grid', novalidate: true,
+        onsubmit: (e) => {
+          e.preventDefault();
+          const w = what.value.trim().slice(0, 80), at = time.value.slice(0, 5);
+          if (!w) { err.textContent = 'Say what happens.'; what.focus(); return; }
+          if (!isTime(at)) { err.textContent = 'Pick a time.'; time.focus(); return; }
+          S.plan.push({ id: uid(), time: at, what: w });
+          save(); again('#planWhat');
+        },
+      },
+      h('label', { class: 'field' }, 'What', what),
+      h('label', { class: 'field' }, 'Time', time),
+      h('button', { class: 'btn quiet full', type: 'submit' }, icon('plus'), 'Add to plan'),
+      h('div', { class: 'full' }, err));
+    }
+    return h('section', { class: 'sec', id: 'planSec', 'aria-labelledby': 'planH' },
+      h('div', { class: 'title-row' },
+        h('h2', { id: 'planH', text: 'Thursday plan' }),
+        h('button', { class: 'btn small quiet', type: 'button', id: 'planEditBtn', onclick: () => { planEdit = !planEdit; again('#planEditBtn'); } },
+          icon(planEdit ? 'check' : 'edit'), planEdit ? 'Done' : 'Edit')),
+      rows.length ? h('ul', { class: 'log' }, rows) : h('p', { class: 'empty', text: 'Nothing planned yet. Tap Edit to add something.' }),
+      form);
+  }
+
+  /* =====================================================================
+     Where the bus is, and numbers to call (Meet-up screen)
+     ===================================================================== */
+  let busBusy = false;
+  let busMsg = '';
+
+  function locate(done) {
+    if (!('geolocation' in navigator)) { busMsg = 'This phone can’t share its location here.'; redraw('busSec', busSection); return; }
+    busBusy = true;
+    busMsg = 'Finding you…';
+    redraw('busSec', busSection);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { busBusy = false; busMsg = ''; done(pos.coords); redraw('busSec', busSection); },
+      (e) => {
+        busBusy = false;
+        busMsg = e.code === 1 ? 'Location is blocked. Allow it for this app in your phone’s settings.' : 'Couldn’t find you. Step outside and try again.';
+        redraw('busSec', busSection);
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  }
+
+  function wayTo(from, to) {
+    const rad = Math.PI / 180;
+    const y = (to.lon - from.longitude) * rad * Math.cos(((to.lat + from.latitude) / 2) * rad);
+    const x = (to.lat - from.latitude) * rad;
+    const m = Math.hypot(x, y) * 6371000;
+    if (m <= Math.max(25, from.accuracy || 0)) return 'You’re about there.';
+    const dir = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][(Math.round(Math.atan2(y, x) / rad / 45) + 8) % 8];
+    const far = m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`;
+    return `About ${far} to the ${dir}, in a straight line.`;
+  }
+
+  function busSection() {
+    const b = S.bus;
+    let body;
+    if (!b) {
+      const note = h('input', { type: 'text', id: 'busNote', maxlength: 60, placeholder: 'e.g. By the port, blue bus', autocomplete: 'off' });
+      body = [
+        h('p', { class: 'hint', text: 'Save the spot when you get off. Works without internet.' }),
+        h('label', { class: 'field' }, 'Note (optional)', note),
+        h('button', {
+          class: 'btn quiet', type: 'button', disabled: busBusy,
+          onclick: () => {
+            const text = str(note.value, 60);
+            locate((c) => { S.bus = { lat: c.latitude, lon: c.longitude, acc: c.accuracy || 0, t: now(), note: text }; save(); });
+          },
+        }, icon('pin'), 'Save where the bus is'),
+      ];
+    } else {
+      const maps = isIOS() ? `https://maps.apple.com/?daddr=${b.lat},${b.lon}&dirflg=w` : `https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lon}&travelmode=walking`;
+      body = [
+        h('p', { class: 'place' }, icon('pin'), h('span', { text: [b.note, `saved ${niceDay(b.t)}, ${hhmm(b.t)}`, b.acc > 50 ? `only accurate to ${Math.round(b.acc)} m` : ''].filter(Boolean).join(', ') })),
+        h('div', { class: 'btn-row' },
+          h('button', { class: 'btn quiet grow', type: 'button', disabled: busBusy, onclick: () => locate((c) => { busMsg = wayTo(c, b); }) }, 'How far am I?'),
+          h('a', { class: 'btn quiet grow', href: maps, target: '_blank', rel: 'noopener noreferrer' }, 'Open in Maps')),
+        h('button', {
+          class: 'linkbtn', type: 'button',
+          onclick: () => {
+            S.bus = null; busMsg = ''; save(); redraw('busSec', busSection, '#busNote');
+            toast('Bus spot removed.', () => { S.bus = b; save(); redraw('busSec', busSection); });
+          },
+        }, 'Forget this spot'),
+      ];
+    }
+    return h('section', { class: 'sec', id: 'busSec', 'aria-labelledby': 'busH' },
+      h('h2', { id: 'busH', text: 'Where’s the bus' }),
+      body,
+      h('p', { class: 'meet-status', 'aria-live': 'polite', text: busMsg }));
+  }
+
+  function contactsSection() {
+    const again = (focus) => redraw('contactsSec', contactsSection, focus);
+    const row = (name, phone, del) => h('li', null,
+      h('span', { class: 'what' }, name, h('span', { class: 'when', text: phone })),
+      h('a', { class: 'btn small quiet', href: 'tel:' + phone.replace(/ /g, ''), 'aria-label': `Call ${name}` }, 'Call'),
+      del);
+    const name = h('input', { type: 'text', id: 'conName', maxlength: 40, placeholder: 'e.g. Teacher', autocomplete: 'off' });
+    const phone = h('input', { type: 'tel', id: 'conPhone', maxlength: 24, autocomplete: 'off' });
+    const err = h('p', { class: 'err', role: 'alert' });
+    return h('section', { class: 'sec', id: 'contactsSec', 'aria-labelledby': 'conH' },
+      h('h2', { id: 'conH', text: 'Important numbers' }),
+      h('ul', { class: 'log' },
+        row('Emergency', '112'),
+        S.contacts.map((c) => row(c.name, c.phone, h('button', {
+          class: 'iconbtn del', type: 'button', 'aria-label': `Delete ${c.name}`,
+          onclick: () => {
+            S.contacts = S.contacts.filter((x) => x.id !== c.id);
+            save(); again('#conName');
+            toast(`Deleted ${clip(c.name)}.`, () => { S.contacts.push(c); save(); again(); });
+          },
+        }, icon('trash'))))),
+      h('form', {
+        class: 'form-grid even', novalidate: true,
+        onsubmit: (e) => {
+          e.preventDefault();
+          const who = name.value.trim().slice(0, 40), num = cleanPhone(phone.value);
+          if (!who) { err.textContent = 'Whose number is it?'; name.focus(); return; }
+          if (!num) { err.textContent = 'Enter a phone number.'; phone.focus(); return; }
+          S.contacts.push({ id: uid(), name: who, phone: num });
+          save(); again('#conName');
+        },
+      },
+      h('label', { class: 'field' }, 'Name', name),
+      h('label', { class: 'field' }, 'Phone', phone),
+      h('button', { class: 'btn quiet full', type: 'submit' }, icon('plus'), 'Add number'),
+      h('div', { class: 'full' }, err)),
+      h('p', { class: 'hint', text: 'Numbers stay on this phone.' }));
   }
 
   /* =====================================================================
@@ -741,7 +959,7 @@
     meetView = null;
     meetLevel = '';
     const m = S.meet;
-    if (!m) { fill(v, h('h1', null, 'Meet-up'), meetForm()); return; }
+    if (!m) { fill(v, h('h1', null, 'Meet-up'), meetForm(), busSection(), contactsSection()); return; }
     const faces = {};
     const tile = (k) => { const t = flipTile(); faces[k] = t.face; return t.el; };
     const hTile = tile('h'), mTile = tile('m'), sTile = tile('s');
@@ -768,7 +986,9 @@
           }),
           h('span', { class: 'box', 'aria-hidden': 'true' }, icon('check')),
           h('span', { class: 'txt', text: 'Beep and buzz at 15, 5 and 0 minutes' })),
-        notifyLine()));
+        notifyLine()),
+      busSection(),
+      contactsSection());
     meetView = { box, faces, hTile, sepH, status, over, label: '', fresh: true };
     updateMeet(now());
   }
@@ -1202,9 +1422,19 @@
     ['Editing', 'Lenovo V15 G4 and the UGREEN'],
   ];
 
+  function shotSection() {
+    const g = S.groups.find((x) => x.id === 'shots');
+    if (!g) return null;
+    return h('section', { class: 'sec', 'aria-labelledby': 'shotH' },
+      h('div', { class: 'row-between' }, h('h2', { id: 'shotH', text: g.title }), countEl('g:' + g.id)),
+      g.items.length ? h('ul', { class: 'items' }, g.items.map((it) => checkItem(g, it))) : h('p', { class: 'empty', text: 'No clips on the list.' }),
+      h('a', { class: 'more', href: '#checklist/shots' }, 'Edit in Checklist'));
+  }
+
   function renderCamera(v) {
     fill(v,
       h('h1', null, 'Camera'),
+      shotSection(),
       h('section', { class: 'sec', 'aria-labelledby': 'whoH' },
         h('h2', { id: 'whoH', text: 'Who shoots what' }),
         h('dl', { class: 'pairs' }, WHO.map(([k, val]) => [h('dt', { text: k }), h('dd', { text: val })]))),
@@ -1284,7 +1514,7 @@
     out.value = exportJSON();
     return h('section', { class: 'sec', 'aria-labelledby': 'backupH' },
       h('h2', { id: 'backupH', text: 'Backup' }),
-      h('p', { class: 'hint', text: 'Your ticks, cash log, gifts and timer. Save the file, or paste the text into Notes.' }),
+      h('p', { class: 'hint', text: 'Your ticks, cash log, gifts, plan, numbers, bus spot and timer. Save the file, or paste the text into Notes.' }),
       h('div', { class: 'btn-row' },
         h('button', {
           class: 'btn grow', type: 'button', id: 'copyBackup',
@@ -1301,7 +1531,7 @@
       err.textContent = '';
       let parsed;
       try { parsed = JSON.parse(text); } catch (e) { err.textContent = 'That isn’t a backup. Paste all of it, starting with {.'; return; }
-      if (!isObj(parsed) || (parsed.app && parsed.app !== 'thessaloniki-trip') || !['groups', 'cash', 'gifts', 'meet'].some((k) => k in parsed)) {
+      if (!isObj(parsed) || (parsed.app && parsed.app !== 'thessaloniki-trip') || !['groups', 'cash', 'gifts', 'meet', 'plan', 'contacts', 'bus'].some((k) => k in parsed)) {
         err.textContent = 'That doesn’t look like a Thessaloniki Trip backup.';
         return;
       }
@@ -1345,14 +1575,14 @@
   function resetSection() {
     return h('section', { class: 'sec', 'aria-labelledby': 'resetH' },
       h('h2', { id: 'resetH', text: 'Start over' }),
-      h('p', { class: 'hint', text: 'Brings back the original checklists and deletes your ticks, cash log, gifts and timer.' }),
+      h('p', { class: 'hint', text: 'Brings back the original checklists and deletes your ticks, cash log, gifts, timer, numbers and bus spot.' }),
       h('button', {
         class: 'btn danger', type: 'button', id: 'resetBtn',
         onclick: async () => {
-          if (!(await confirmBox('Reset everything?', 'All ticks, edits, purchases and gifts will be deleted. Save a backup first if you might want them.', 'Reset', true))) return;
+          if (!(await confirmBox('Reset everything?', 'All ticks, edits, purchases, gifts, plans, numbers and the bus spot will be deleted. Save a backup first if you might want them.', 'Reset', true))) return;
           S = defaultState();
           S.ui.offlineToast = true;
-          editMode = false; giftEditId = null; lastCashDel = null; editStart = false; meetPrefill = null;
+          editMode = false; giftEditId = null; lastCashDel = null; editStart = false; meetPrefill = null; planEdit = false; busMsg = '';
           releaseWake();
           save();
           updateMeet(now());
@@ -1477,7 +1707,7 @@
   function tick() {
     const n = now();
     if (current === 'home' && !document.hidden) {
-      if (stage(n) + dayKey(n) !== homeKey) render('home');
+      if (homeStamp(n) !== homeKey) render('home');
       else updateCountdown(n);
     }
     updateMeet(n);
