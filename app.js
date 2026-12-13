@@ -4,7 +4,7 @@
 
   const KEY = 'thessaloniki-trip:v1';
   const SCHEMA = 2;
-  const VERSION = '3';
+  const VERSION = '4';
   const TZ = 'Europe/Athens';
 
   /* =====================================================================
@@ -398,11 +398,8 @@
     return null;
   }
   const isComplete = (key) => { const s = statsFor(key); return !!s && s.total > 0 && s.done === s.total; };
-  /** A bar with a label is announced as a progressbar; without one it is decoration next to a count. */
   function progressBar(key, label) {
-    const attrs = label
-      ? { class: 'bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': label, 'data-prog': key }
-      : { class: 'bar', 'aria-hidden': 'true', 'data-prog': key };
+    const attrs = { class: 'bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': label, 'data-prog': key };
     return h('div', attrs, h('span', { class: 'fill' }));
   }
   const countEl = (key) => h('span', { class: 'count', 'data-count': key });
@@ -410,10 +407,8 @@
     for (const el of $$('[data-prog]', root)) {
       const s = statsFor(el.dataset.prog);
       if (!s) continue;
-      if (el.getAttribute('role') === 'progressbar') {
-        el.setAttribute('aria-valuenow', String(s.pct));
-        el.setAttribute('aria-valuetext', `${s.done} of ${s.total} done`);
-      }
+      el.setAttribute('aria-valuenow', String(s.pct));
+      el.setAttribute('aria-valuetext', `${s.done} of ${s.total} done`);
       el.firstElementChild.style.width = s.pct + '%';
     }
     for (const el of $$('[data-count]', root)) {
@@ -552,7 +547,6 @@
     icon('chevron', 'chev'));
     return h('section', { class: 'group', 'data-group': g.id },
       h('h2', { class: 'g-head' }, toggle),
-      progressBar('g:' + g.id),
       h('div', { class: 'g-body', id: bodyId, hidden: !open },
         g.items.length
           ? h('ul', { class: 'items' }, g.items.map((it, i) => (editMode ? editItem(g, it, i) : checkItem(g, it))))
@@ -661,7 +655,6 @@
     for (const g of groups) {
       sec.append(h('div', { class: 'today-group' },
         h('div', { class: 'row-between' }, h('h3', { text: g.title }), countEl('g:' + g.id)),
-        progressBar('g:' + g.id),
         g.items.length
           ? h('ul', { class: 'items' }, g.items.map((it) => checkItem(g, it)))
           : h('p', { class: 'empty', text: 'This list is empty.' })));
@@ -1008,7 +1001,7 @@
         },
       },
       h('label', { class: 'field' }, 'Cash in your wallet (€)', input),
-      h('button', { class: 'btn', type: 'submit' }, 'Save'),
+      h('button', { class: 'btn quiet', type: 'submit' }, 'Save'),
       h('div', { class: 'full' }, err)));
   }
 

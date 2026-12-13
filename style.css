@@ -90,7 +90,7 @@ button, input, textarea { font: inherit; color: inherit; }
 /* ---------- Accessibility ---------- */
 .skip {
   position: absolute; left: 8px; top: -100px; z-index: 100;
-  padding: 10px 14px; font-weight: 700; text-decoration: none;
+  padding: 12px 16px; font-weight: 700; text-decoration: none;
   color: var(--ground); background: var(--ink); border-radius: var(--radius);
 }
 .skip:focus { top: calc(8px + var(--sat)); }
@@ -118,8 +118,8 @@ button, input, textarea { font: inherit; color: inherit; }
 }
 .brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-width: 44px; min-height: 44px; padding: 0 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-width: 44px; min-height: 44px; padding: 0 12px;
   color: var(--ink-2); text-decoration: none; font-size: 15px; font-weight: 700;
   border: 1px solid transparent; border-radius: var(--radius);
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
@@ -147,7 +147,7 @@ main {
 .preview-bar[hidden] { display: none; }
 
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.sec { display: grid; gap: 14px; padding-top: 20px; border-top: 1px solid var(--rule); }
+.sec { display: grid; gap: 16px; padding-top: 20px; border-top: 1px solid var(--rule); }
 .sec-head, .row-between { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .meta { font-size: 15px; color: var(--ink-3); white-space: nowrap; }
 .hint, .muted { color: var(--ink-2); }
@@ -160,7 +160,7 @@ main {
   text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px;
 }
 .linkbtn {
-  padding: 10px 2px; font-weight: 700; color: var(--ink); cursor: pointer;
+  padding: 12px 2px; font-weight: 700; color: var(--ink); cursor: pointer;
   background: none; border: 0;
   text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px;
 }
@@ -189,13 +189,13 @@ main {
   from { transform: perspective(220px) rotateX(-70deg); opacity: 0.25; }
   to { transform: none; opacity: 1; }
 }
-.flip-suffix { padding-bottom: 6px; font-size: 16px; font-weight: 700; line-height: 1; color: var(--ink-3); }
+.flip-suffix { padding-bottom: 8px; font-size: 16px; font-weight: 700; line-height: 1; color: var(--ink-3); }
 .flip-sep { font-family: var(--serif); font-size: 40px; font-weight: 600; color: var(--ink-3); }
 .flip-sep[hidden] { display: none; }
 .trip-line { font-size: 17px; color: var(--ink-2); }
 
 /* Meet-up uses the same tiles, bigger */
-.flips.big { align-items: center; gap: 6px; }
+.flips.big { align-items: center; gap: 8px; }
 .flips.big .flip { width: clamp(88px, 28vw, 128px); height: clamp(116px, 37vw, 168px); }
 .flips.big.has-h .flip { width: clamp(72px, 23vw, 112px); }
 .flips.big .flip-face { font-size: clamp(60px, 19vw, 92px); }
@@ -211,7 +211,7 @@ main {
 
 /* ---------- Today ---------- */
 .today { display: grid; gap: 12px; padding-top: 20px; border-top: 1px solid var(--rule); }
-.today-group { display: grid; gap: 10px; }
+.today-group { display: grid; gap: 12px; }
 .all-done { display: grid; justify-items: start; gap: 2px; }
 .all-done[hidden] { display: none; }
 .all-done-line { display: flex; align-items: flex-start; gap: 8px; font-weight: 700; }
@@ -221,8 +221,8 @@ main {
 .items { list-style: none; padding: 0; }
 .items > li + li { border-top: 1px solid var(--rule); }
 .check {
-  position: relative; display: flex; align-items: center; gap: 14px;
-  min-height: 52px; padding: 10px 0; cursor: pointer; touch-action: manipulation;
+  position: relative; display: flex; align-items: center; gap: 16px;
+  min-height: 52px; padding: 12px 0; cursor: pointer; touch-action: manipulation;
 }
 .check input { position: absolute; left: 0; top: 50%; width: 1px; height: 1px; margin: 0; opacity: 0; }
 .box {
@@ -237,9 +237,9 @@ main {
 .check:not(.setting) input:checked ~ .txt { color: var(--ink-3); text-decoration: line-through; text-decoration-thickness: 1px; }
 .sub-line { display: block; font-size: 14px; color: var(--ink-3); }
 
-.row-item { display: flex; align-items: center; gap: 6px; }
+.row-item { display: flex; align-items: center; gap: 8px; }
 .row-item .check { flex: 1; min-width: 0; }
-.edit-row, .add-row { display: flex; align-items: center; gap: 6px; padding: 8px 0; }
+.edit-row, .add-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
 .edit-row textarea, .add-row input { flex: 1; min-width: 0; }
 .edit-row textarea.item-text {
   height: var(--tap); min-height: var(--tap); padding: 11px 12px;
@@ -255,7 +255,7 @@ main {
 .iconbtn.del { color: var(--danger-ink); }
 
 /* Checklist groups: plain sections with a heading and a thin divider */
-.group { display: grid; gap: 10px; padding-top: 6px; border-top: 1px solid var(--rule); scroll-margin-top: calc(72px + var(--sat)); }
+.group { display: grid; gap: 12px; padding-top: 8px; border-top: 1px solid var(--rule); scroll-margin-top: calc(72px + var(--sat)); }
 .g-head { font-size: inherit; }
 .g-toggle {
   display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px;
@@ -275,7 +275,7 @@ main {
 /* ---------- Progress ---------- */
 .bar { position: relative; height: 8px; overflow: hidden; background: var(--deep); border: 1px solid var(--rule); border-radius: var(--radius); }
 .bar .fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: var(--support); }
-.overall { display: grid; gap: 10px; }
+.overall { display: grid; gap: 12px; }
 .overall-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
 .big { font-family: var(--serif); font-size: 44px; font-weight: 600; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
 .accent { color: var(--accent); }
@@ -283,7 +283,7 @@ main {
 /* ---------- Buttons ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: var(--tap); padding: 10px 16px;
+  min-height: var(--tap); padding: 12px 16px;
   font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none;
   color: var(--ground); background: var(--ink); border: 1px solid var(--ink); border-radius: var(--radius);
   cursor: pointer; touch-action: manipulation;
@@ -294,13 +294,13 @@ main {
 .btn.danger { color: var(--ink); background: var(--danger); border-color: var(--danger); }
 .btn.block { width: 100%; }
 .btn.small { min-height: 44px; padding: 8px 12px; font-size: 15px; }
-.btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
 .btn-row .grow { flex: 1 1 150px; }
 
 /* ---------- Fields ---------- */
-.field, .field-label { display: grid; gap: 6px; font-size: 15px; font-weight: 700; color: var(--ink-2); }
+.field, .field-label { display: grid; gap: 8px; font-size: 15px; font-weight: 700; color: var(--ink-2); }
 input[type="text"], input[type="time"], textarea {
-  display: block; width: 100%; min-height: var(--tap); padding: 10px 12px;
+  display: block; width: 100%; min-height: var(--tap); padding: 12px 12px;
   font-size: 16px; /* 16px stops iOS zooming in on focus */
   font-weight: 400; /* inputs sit inside bold labels; keep typed text regular */
   color: var(--ink); background: var(--deep);
@@ -320,7 +320,7 @@ textarea { min-height: 96px; resize: vertical; font-size: 14px; line-height: 1.4
 .form-grid .full { grid-column: 1 / -1; }
 .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .quick .btn { padding: 8px 4px; }
-.notify { display: grid; gap: 10px; justify-items: start; }
+.notify { display: grid; gap: 12px; justify-items: start; }
 .file-pick:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* ---------- Cash ---------- */
@@ -343,9 +343,9 @@ textarea { min-height: 96px; resize: vertical; font-size: 14px; line-height: 1.4
 .pairs dt { font-weight: 700; }
 .pairs dd { color: var(--ink-2); }
 .role { margin-top: -8px; color: var(--ink-3); }
-.tips { display: grid; gap: 10px; padding-left: 20px; }
+.tips { display: grid; gap: 12px; padding-left: 20px; }
 .tips li::marker { color: var(--ink-3); }
-.steps { display: grid; gap: 6px; padding-left: 22px; }
+.steps { display: grid; gap: 8px; padding-left: 22px; }
 .link-list { display: grid; padding: 0; list-style: none; }
 
 /* ---------- Tab bar ---------- */
@@ -375,7 +375,7 @@ textarea { min-height: 96px; resize: vertical; font-size: 14px; line-height: 1.4
   bottom: calc(var(--bar-h) + var(--sab) + 12px);
   max-width: 536px; margin: 0 auto;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  min-height: 52px; padding: 8px 8px 8px 14px; font-weight: 700;
+  min-height: 52px; padding: 8px 8px 8px 16px; font-weight: 700;
   color: var(--ground); background: var(--ink); border: 1px solid var(--ink); border-radius: var(--radius);
 }
 .toast:empty { min-height: 0; padding: 0; border: 0; background: none; pointer-events: none; }
@@ -407,7 +407,7 @@ textarea { min-height: 96px; resize: vertical; font-size: 14px; line-height: 1.4
 @media (max-width: 360px) {
   main { padding-left: calc(12px + var(--sal)); padding-right: calc(12px + var(--sar)); }
   .brand { font-size: 18px; }
-  .top-btn { padding: 0 8px; }
+  .top-btn { gap: 4px; padding: 0 8px; }
   .form-grid { grid-template-columns: 1fr 96px; }
 }
 
