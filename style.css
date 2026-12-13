@@ -205,7 +205,7 @@ main {
 .flip-unit { display: flex; align-items: flex-end; gap: 3px; }
 .flip {
   position: relative; display: grid; place-items: center; overflow: hidden;
-  width: clamp(54px, 15.5vw, 70px); height: clamp(76px, 21.5vw, 98px);
+  width: clamp(52px, 16.5vw, 76px); height: clamp(76px, 21.5vw, 98px);
   background: var(--deep); border: 1px solid var(--rule); border-radius: var(--radius);
 }
 .flip::after {
@@ -215,7 +215,7 @@ main {
 .flip[hidden] { display: none; }
 .flip-face {
   display: block; font-family: var(--serif); font-weight: 600; line-height: 1;
-  font-size: clamp(38px, 11vw, 52px); font-variant-numeric: lining-nums tabular-nums;
+  font-size: clamp(30px, 8.8vw, 42px); font-variant-numeric: lining-nums tabular-nums;
 }
 .flip-face.flipping { animation: flip 260ms ease-out; }
 @keyframes flip {
@@ -231,7 +231,8 @@ main {
 .flips.big { align-items: center; gap: 8px; }
 .flips.big .flip { width: clamp(88px, 28vw, 128px); height: clamp(116px, 37vw, 168px); }
 .flips.big.has-h .flip { width: clamp(72px, 23vw, 112px); }
-.flips.big .flip-face { font-size: clamp(60px, 19vw, 92px); }
+.flips.big .flip-face { font-size: clamp(52px, 16vw, 80px); }
+.flips.big.has-h .flip-face { font-size: clamp(44px, 13.5vw, 68px); }
 .meet { display: grid; gap: 16px; }
 .meet.warn .flips { color: var(--on-warn); }
 .meet.warn .flip { background: var(--warn); border-color: var(--warn); }

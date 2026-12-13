@@ -4,7 +4,7 @@
 
   const KEY = 'thessaloniki-trip:v1';
   const SCHEMA = 2;
-  const VERSION = '5';
+  const VERSION = '6';
   const TZ = 'Europe/Athens';
 
   /* =====================================================================
