@@ -1,5 +1,5 @@
 /* Thessaloniki Trip
-   Flat colours from Van Gogh's "The Starry Night": ground, ink, one gold accent, support blue.
+   Flat colour themes: ground, ink, one accent, one support colour. The default comes from Van Gogh's "The Starry Night".
    Fraunces for headings and digits, Atkinson Hyperlegible for everything else.
    Both fonts ship with the app (SIL Open Font License 1.1, see fonts/), so nothing loads from the network.
    Rules: no gradients, no shadows, no blur, 6px corners, one accent per screen, one animation (the digit flip). */
@@ -29,7 +29,7 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-:root {
+:root, [data-theme="starry"] {
   /* The palette */
   --ground: #14213d;
   --ink: #f4ecd8;
@@ -45,6 +45,10 @@
   --warn: #d9822b;
   --danger: #b5452f;
   --danger-ink: #f2a08f;
+  --on-warn: #14213d;
+  --on-danger: #f4ecd8;
+  --scrim: rgba(6, 10, 22, 0.82);
+  color-scheme: dark;
 
   --radius: 6px;
   --tap: 48px;
@@ -55,7 +59,36 @@
   --sar: env(safe-area-inset-right, 0px);
   --serif: "Fraunces", "Iowan Old Style", Georgia, serif;
   --sans: "Atkinson Hyperlegible", Verdana, sans-serif;
-  color-scheme: dark;
+}
+
+/* Other themes override the palette only. The same selectors colour the swatches in Settings. */
+[data-theme="olive"] {
+  --ground: #1c2618; --ink: #eeead8; --accent: #d9b44a; --support: #56703f;
+  --deep: #141c11; --rule: #3d4d34; --edge: #747869;
+  --ink-2: #cccbb9; --ink-3: #afaf9e;
+}
+[data-theme="byzantine"] {
+  --ground: #261a30; --ink: #f3e9dc; --accent: #e3b04b; --support: #76518a;
+  --deep: #1c1224; --rule: #4a3a58; --edge: #786d75;
+  --ink-2: #d2c8c0; --ink-3: #b6aba8;
+}
+[data-theme="dusk"] {
+  --ground: #2a1f2b; --ink: #f6e7dc; --accent: #f0907a; --support: #3f6f78;
+  --deep: #1f1620; --rule: #4d3d4f; --edge: #807375;
+  --ink-2: #d5c7c0; --ink-3: #b9aba7;
+}
+[data-theme="graphite"] {
+  --ground: #161718; --ink: #ecebe8; --accent: #e9b949; --support: #4a6478;
+  --deep: #0f1011; --rule: #313335; --edge: #6c6c6b;
+  --ink-2: #cac9c7; --ink-3: #acabaa;
+}
+[data-theme="bougatsa"] {
+  --ground: #f6edda; --ink: #2b2118; --accent: #8a4a12; --support: #e3c58f;
+  --deep: #ecdfc4; --rule: #d3c09c; --edge: #887f71;
+  --ink-2: #4b4237; --ink-3: #685e52;
+  --on-warn: #2b2118; --on-danger: #fff8ec; --danger-ink: #93301c;
+  --scrim: rgba(43, 33, 24, 0.6);
+  color-scheme: light;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -128,8 +161,8 @@ button, input, textarea { font: inherit; color: inherit; }
 .top-btn.icon-only { padding: 0; }
 .top-btn[aria-current="page"] { color: var(--ink); border-color: var(--edge); }
 .top-btn.running { color: var(--ink); border-color: var(--edge); font-variant-numeric: tabular-nums; }
-.top-btn.warn { color: var(--ground); background: var(--warn); border-color: var(--warn); }
-.top-btn.bad, .top-btn.over { color: var(--ink); background: var(--danger); border-color: var(--danger); }
+.top-btn.warn { color: var(--on-warn); background: var(--warn); border-color: var(--warn); }
+.top-btn.bad, .top-btn.over { color: var(--on-danger); background: var(--danger); border-color: var(--danger); }
 
 /* ---------- Layout ---------- */
 main {
@@ -200,9 +233,9 @@ main {
 .flips.big.has-h .flip { width: clamp(72px, 23vw, 112px); }
 .flips.big .flip-face { font-size: clamp(60px, 19vw, 92px); }
 .meet { display: grid; gap: 16px; }
-.meet.warn .flips { color: var(--ground); }
+.meet.warn .flips { color: var(--on-warn); }
 .meet.warn .flip { background: var(--warn); border-color: var(--warn); }
-.meet.bad .flips, .meet.over .flips { color: var(--ink); }
+.meet.bad .flips, .meet.over .flips { color: var(--on-danger); }
 .meet.bad .flip, .meet.over .flip { background: var(--danger); border-color: var(--danger); }
 .meet-status { font-size: 18px; font-weight: 700; }
 .meet-over { font-weight: 700; color: var(--danger-ink); }
@@ -291,7 +324,7 @@ main {
 }
 .btn .icon { width: 20px; height: 20px; }
 .btn.quiet { color: var(--ink); background: transparent; border-color: var(--edge); }
-.btn.danger { color: var(--ink); background: var(--danger); border-color: var(--danger); }
+.btn.danger { color: var(--on-danger); background: var(--danger); border-color: var(--danger); }
 .btn.block { width: 100%; }
 .btn.small { min-height: 44px; padding: 8px 12px; font-size: 15px; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -348,6 +381,20 @@ textarea { min-height: 96px; resize: vertical; font-size: 14px; line-height: 1.4
 .steps { display: grid; gap: 8px; padding-left: 22px; }
 .link-list { display: grid; padding: 0; list-style: none; }
 
+.themes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.theme {
+  display: flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 8px 12px;
+  font-weight: 700; font-size: 15px; line-height: 1.2; text-align: left; cursor: pointer;
+  color: var(--ink); background: var(--ground); border: 1px solid var(--edge); border-radius: var(--radius);
+}
+.theme .name { flex: 1; min-width: 0; }
+.theme .dot { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); }
+.theme .dot + .dot { margin-left: -12px; background: var(--support); }
+.theme .icon { width: 20px; height: 20px; visibility: hidden; }
+.theme[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: -3px; }
+.theme[aria-pressed="true"] .icon { visibility: visible; }
+.theme:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
 /* ---------- Tab bar ---------- */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
@@ -387,7 +434,7 @@ textarea { min-height: 96px; resize: vertical; font-size: 14px; line-height: 1.4
   color: var(--ink); background: var(--ground);
   border: 1px solid var(--edge); border-radius: var(--radius);
 }
-.dlg::backdrop { background: rgba(6, 10, 22, 0.82); }
+.dlg::backdrop { background: var(--scrim); }
 .dlg h2 { margin-bottom: 8px; }
 .dlg p { margin: 0 0 20px; color: var(--ink-2); white-space: pre-line; }
 .dlg .btn-row { justify-content: flex-end; }
@@ -418,5 +465,6 @@ textarea { min-height: 96px; resize: vertical; font-size: 14px; line-height: 1.4
 @media (forced-colors: active) {
   .bar .fill { background: Highlight; forced-color-adjust: none; }
   .check input:checked + .box { background: Highlight; }
+  .theme[aria-pressed="true"] { border-color: Highlight; }
   .top-btn.running, .flip { border-color: CanvasText; }
 }

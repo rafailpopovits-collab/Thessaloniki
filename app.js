@@ -4,7 +4,7 @@
 
   const KEY = 'thessaloniki-trip:v1';
   const SCHEMA = 2;
-  const VERSION = '4';
+  const VERSION = '5';
   const TZ = 'Europe/Athens';
 
   /* =====================================================================
@@ -1362,6 +1362,16 @@
       }, icon('reset'), 'Reset everything'));
   }
 
+  function themeSection() {
+    return h('section', { class: 'sec', 'aria-labelledby': 'themeH' },
+      h('h2', { id: 'themeH', text: 'Theme' }),
+      h('div', { class: 'themes' }, tripTheme.list.map(([id, name]) => h('button', {
+        class: 'theme', type: 'button', id: 'theme-' + id, 'data-theme': id,
+        'aria-pressed': String(tripTheme.current === id),
+        onclick: () => { tripTheme.set(id, !previewing); render('settings'); },
+      }, h('span', { class: 'dot' }), h('span', { class: 'dot' }), h('span', { class: 'name', text: name }), icon('check')))));
+  }
+
   function aboutSection() {
     const swText = {
       ready: 'Ready. Works without internet.',
@@ -1384,6 +1394,7 @@
   function renderSettings(v) {
     fill(v,
       h('h1', null, 'Settings'),
+      themeSection(),
       installSection(),
       backupSection(),
       restoreSection(),
