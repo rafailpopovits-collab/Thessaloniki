@@ -9,7 +9,7 @@ Plain HTML, CSS and vanilla JS. No frameworks, no build step, and no network req
 - **Checklist**: seven lists (Sunday, Mon–Tue, Wednesday night, Thursday morning, and three packing lists). Each has its own progress, plus an overall %. Tap *Edit* to rename, reorder, delete or add items.
 - **Cash**: a budget list (starts with food and shoes/clothes, editable), your starting cash, and a purchase log (`3,50` and `3.50` both work). Delete has an undo. *Cash left* turns red if you go over.
 - **Gifts**: who it's for, a max price, a bought toggle, an x-of-y tally and a budget line.
-- **Camera**: which device shoots what, and the settings to use.
+- **Devices**: what each device is for, the shot list and camera settings.
 - **Meet-up** (clock button, top right): pick a time, or tap 15/30/45 min or 1 hour. It turns orange at 15 minutes and red at 5, with a beep, a buzz and a notification at 15, 5 and 0. Anything a phone doesn't support is skipped. The top-bar button shows the time left on every screen.
 - **Settings** (sliders button, top right): install help, backup (copy or save a file), restore (paste or choose a file), trip-day preview, reset, about.
 
@@ -17,7 +17,9 @@ All data stays in `localStorage` under one key, `thessaloniki-trip:v1`.
 
 ## Design rules
 - Type: **Fraunces** for headings and digits, **Atkinson Hyperlegible** for everything else.
-- Colour: flat colours from *The Starry Night*: ground `#14213d`, ink `#f4ecd8`, accent `#e9b949` (at most one gold thing per screen), support `#3d6b8f`.
+- Day plan, bus spot, phone numbers and shot list are all kept on the phone. The repo is public, so never put real numbers in the code.
+- Themes: six flat palettes, picked in Settings (`theme.js` + the `[data-theme]` blocks in `style.css`), saved on the phone and not part of the backup.
+- Colour: the default is flat colours from *The Starry Night*: ground `#14213d`, ink `#f4ecd8`, accent `#e9b949` (at most one gold thing per screen), support `#3d6b8f`.
   - Tints of these colours are used for dividers and secondary text.
   - Orange and red are only for the meet-up warnings and overspending.
 - No gradients, shadows, blur or emoji. The icons are inline SVG line icons with a 1.5px stroke.

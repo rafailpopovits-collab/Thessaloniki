@@ -1,7 +1,7 @@
 {
   "name": "Thessaloniki Trip",
   "short_name": "Thessaloniki",
-  "description": "Countdown, checklists, cash, gifts and camera tips for the Thessaloniki school trip. Works offline.",
+  "description": "Countdown, checklists, cash, gifts and device tips for the Thessaloniki school trip. Works offline.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
