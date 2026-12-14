@@ -4,7 +4,7 @@
 
   const KEY = 'thessaloniki-trip:v1';
   const SCHEMA = 2;
-  const VERSION = '3';
+  const VERSION = '4';
   const TZ = 'Europe/Athens';
 
   /* =====================================================================
@@ -165,11 +165,19 @@
     ]);
   }
 
+  /** Starting budget: €120 saved + dad's usual €20. Editable in the Cash tab. */
+  function defaultPlan() {
+    return [
+      { id: 'plan-food', what: 'Food and drinks, on the trip', cents: 2000 },
+      { id: 'plan-shoes', what: 'Shoes and clothes, after the trip', cents: 12000 },
+    ];
+  }
+
   function defaultState() {
     return {
       v: SCHEMA,
       groups: defaultGroups(),
-      cash: { start: null, log: [] },
+      cash: { start: null, log: [], plan: defaultPlan() },
       gifts: [],
       meet: null,
       ui: { collapsed: {}, alerts: true, offlineToast: false },
@@ -213,6 +221,11 @@
       if (Array.isArray(raw.cash.log)) {
         out.cash.log = raw.cash.log.slice(0, 2000).map((e) => (isObj(e) && isCents(e.cents) && e.cents > 0
           ? { id: id(e.id), what: str(e.what, 80) || 'Purchase', cents: e.cents, t: Number.isFinite(e.t) ? e.t : 0 }
+          : null)).filter(Boolean);
+      }
+      if (Array.isArray(raw.cash.plan)) {
+        out.cash.plan = raw.cash.plan.slice(0, 100).map((e) => (isObj(e) && isCents(e.cents) && e.cents > 0 && str(e.what, 60)
+          ? { id: id(e.id), what: str(e.what, 60), cents: e.cents }
           : null)).filter(Boolean);
       }
     }
@@ -956,6 +969,7 @@
      Cash
      ===================================================================== */
   let lastCashDel = null;
+  let lastPlanDel = null;
   let editStart = false;
 
   function cashTotals() {
@@ -982,6 +996,68 @@
     render(current);
     focusSel('#logH');
     toast('Purchase restored.');
+  }
+
+  function deletePlan(id) {
+    const i = S.cash.plan.findIndex((e) => e.id === id);
+    if (i < 0) return;
+    const [entry] = S.cash.plan.splice(i, 1);
+    lastPlanDel = { entry, i };
+    save();
+    render('cash');
+    focusSel('#planH');
+    toast(`Removed ${clip(entry.what, 24)} from the budget.`, undoPlan);
+  }
+  function undoPlan() {
+    if (!lastPlanDel) return;
+    S.cash.plan.splice(Math.min(lastPlanDel.i, S.cash.plan.length), 0, lastPlanDel.entry);
+    lastPlanDel = null;
+    save();
+    render(current);
+    focusSel('#planH');
+    toast('Budget line restored.');
+  }
+
+  function planForm() {
+    const err = h('p', { class: 'err', role: 'alert', id: 'planErr' });
+    const what = h('input', { type: 'text', id: 'planWhat', placeholder: 'e.g. Hoodie', maxlength: 60, autocomplete: 'off', enterkeyhint: 'next' });
+    const amt = h('input', { type: 'text', id: 'planAmt', inputmode: 'decimal', placeholder: '0,00', autocomplete: 'off', enterkeyhint: 'done' });
+    return h('form', {
+      class: 'form-grid', novalidate: true,
+      onsubmit: (e) => {
+        e.preventDefault();
+        const c = parseMoney(amt.value);
+        const w = what.value.trim().slice(0, 60);
+        if (!w) { err.textContent = 'Say what the money is for.'; what.focus(); return; }
+        if (c == null || c <= 0) { err.textContent = 'Enter an amount like 25 or 12,50.'; amt.focus(); return; }
+        S.cash.plan.push({ id: uid(), what: w, cents: c });
+        save();
+        toast(`Added ${clip(w, 24)}, ${fmtMoney(c)}.`);
+        render('cash');
+        focusSel('#planWhat');
+      },
+    },
+    h('label', { class: 'field' }, 'For', what),
+    h('label', { class: 'field' }, 'Amount (€)', amt),
+    h('button', { class: 'btn full', type: 'submit' }, icon('plus'), 'Add to budget'),
+    h('div', { class: 'full' }, err));
+  }
+
+  function planSection() {
+    const plan = S.cash.plan;
+    const total = plan.reduce((a, e) => a + e.cents, 0);
+    return h('section', { class: 'sec', 'aria-labelledby': 'planH' },
+      h('div', { class: 'sec-head' },
+        h('h2', { id: 'planH', tabindex: '-1', text: 'Budget' }),
+        h('span', { class: 'meta', id: 'planTotal', text: `${fmtMoney(total)} planned` })),
+      lastPlanDel ? h('button', { class: 'btn small quiet', type: 'button', onclick: undoPlan }, icon('undo'), `Undo remove: ${clip(lastPlanDel.entry.what, 24)}`) : null,
+      plan.length
+        ? h('ul', { class: 'log plan' }, plan.map((e) => h('li', null,
+          h('span', { class: 'what', text: e.what }),
+          h('span', { class: 'amt', text: fmtMoney(e.cents) }),
+          h('button', { class: 'iconbtn del', type: 'button', 'aria-label': `Remove ${e.what}, ${fmtMoney(e.cents)}`, onclick: () => deletePlan(e.id) }, icon('trash')))))
+        : h('p', { class: 'empty', text: 'No budget yet. Add what you want to spend on.' }),
+      planForm());
   }
 
   function startBlock(start) {
@@ -1049,6 +1125,7 @@
           h('span', { class: 'val' + (left != null && !neg ? ' accent' : ''), id: 'cashLeft', text: left == null ? '–' : fmtMoney(left) }),
           neg ? h('span', { class: 'note', text: `Over by ${fmtMoney(-left)}` }) : null)),
       startBlock(start),
+      planSection(),
       h('section', { class: 'sec', 'aria-labelledby': 'addH' },
         h('h2', { id: 'addH', text: 'Log a purchase' }),
         purchaseForm()),
@@ -1315,7 +1392,7 @@
       if (!(await confirmBox('Restore this backup?', 'It replaces everything in the app right now.', 'Restore', true))) return;
       S = normalize(parsed);
       S.ui.offlineToast = true;
-      editMode = false; giftEditId = null; lastCashDel = null; editStart = false; meetPrefill = null;
+      editMode = false; giftEditId = null; lastCashDel = null; lastPlanDel = null; editStart = false; meetPrefill = null;
       save();
       updateMeet(now());
       toast('Backup restored.');
@@ -1359,7 +1436,7 @@
           if (!(await confirmBox('Reset everything?', 'All ticks, edits, purchases and gifts will be deleted. Save a backup first if you might want them.', 'Reset', true))) return;
           S = defaultState();
           S.ui.offlineToast = true;
-          editMode = false; giftEditId = null; lastCashDel = null; editStart = false; meetPrefill = null;
+          editMode = false; giftEditId = null; lastCashDel = null; lastPlanDel = null; editStart = false; meetPrefill = null;
           releaseWake();
           save();
           updateMeet(now());
